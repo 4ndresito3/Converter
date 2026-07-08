@@ -6,11 +6,17 @@ Este proyecto tiene como objetivo extraer los datos de las bbdd de todos los añ
 ### Local
 1. Se clona el repositorio 
 
+```bash 
+git clone https://github.com/4ndresito3/Converter.git
+```
+
 2. Se cambia a la rama necesaria para el desarrollo (develop o feature)
 
-3. (Opcional) crear un directorio .venv para no ensuciar el S.O. con librerías de python y sus versiones
+```bash 
+git checkout develop
 ```
-````
+
+3. (Opcional) crear un directorio .venv para no ensuciar el S.O. con librerías de python y sus versiones
 
 ```bash 
 ### Crear el entorno virtual de python
