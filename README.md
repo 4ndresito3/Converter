@@ -32,7 +32,15 @@ source .venv/bin/activate # Depende de la shell en linux
 # pip install -r requirements.txt
 ```
 
-## Estrategia de ramas
+## Estrategia con Git
+
+### COMMITS
+Se usara una estrategia de "tags": "mensaje" para los mensajes de los commits, donde las posibles tags son:
+- Feat --- Usado para las features. Personalmente, lo uso para el inicio de la feature, pero se puede usar también al final o cómo se prefiera.
+- Fix --- Usado para bugfixes.
+- Refact --- Utilizado en refactorización de código, es decir, cuando se crea/modifica código pero no se crean funcionalidades ni se arreglan bugs.
+- Docs --- Usado para la creación y/o edición de documentación.
+- Chore --- Un poco un sink hole, ya que esta etiqueta se utiliza para describir tareas, aka, cambios en el código. Personalmente, la uso en desarrollo normal, después de las features.
 
 ### RAMAS 
 Se tendrán las siguientes ramas para trabajar.
@@ -44,7 +52,15 @@ Se tendrán las siguientes ramas para trabajar.
 
 ### DESCRIPCIÓN
 1. La rama main se considera la rama estable, es decir, esa rama debería de estar libre de bugs en medida de lo posible.
-2. Las ramas de hotfix son para arreglar bugs que se hayan puesto en la rama main que no pudieron ser probados previamente. Estas ramas se nombran de a modo hotfix/{{hotfix_description}} o hotfix/{{author}}/{{hotfix_description}}
+2. Las ramas de hotfix son para arreglar bugs que se hayan puesto en la rama main que no pudieron ser probados previamente. Estas ramas se nombran de a modo hotfix/{{hotfix_description}}.
 3. La rama release es como una pre-main en la que se suben las versiones "completas" para ser testeadas y posteriormente subidas a main.
 4. La rama develop sirve como rama por defecto para desarrollo y es donde convergen todas las ramas de feature
-5. Las ramas de feature son para desarrollar features concretas del estilo 'login' o 'seguridad'. Se nombran parecido a los hotfixes pero cambiando hotfix por feature, de la siguiente forma: feature/{{feature_description}} o feature/{{author}}/{{feature_description}}
+5. Las ramas de feature son para desarrollar features concretas del estilo 'login' o 'seguridad'. Se nombran parecido a los hotfixes pero cambiando hotfix por feature, de la siguiente forma: feature/{{feature_description}}.
+
+## Estrategia con Docker
+
+Primeramente, deberemos estar dockerizando la aplicación desde el inicio, por lo que sería importante hacer seguimiento de las librerías instaladas con `pip freeze > requirements.txt` para poder instalarlas posteriormente en la imagen.
+
+### IMAGENES
+Queremos tener imágenes ligeras, por lo que habrá que optimizarlas. Hay varias estrategias, como coger las `versiones minimal, slim o alpine` de ciertas imágenes para reducir su peso, después se pueden usar `multi-stage` builds para obtener una imagen únicamente con el programa (si efectúa).
+También queremos que sea fácil recrear las imágenes cuando cambiemos el código, por lo que se tendrá que optimizar para el creado de las imágenes aprovechando la caché de imágenes de docker al máximo. Esto se hace separando la instalación de las librerías del código p.e.
