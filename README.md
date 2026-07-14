@@ -1,6 +1,6 @@
 # Repositorio de consultas de datos para la ESPAC de forma avanzada para TFG
 
-Este proyecto tiene como objetivo extraer los datos de las bbdd de todos los años de la ESPAC y permitir hacer consultas más complejas sobre los propios datos de lo que ofrece la propia página de la ESPAC.
+Este proyecto tiene como objetivo extraer los datos de las bbdd de todos los años de la ESPAC y permitir hacer consultas más complejas sobre los propios datos de lo que ofrece la propia página de la ESPAC. 
 
 ## Development
 ### Local
