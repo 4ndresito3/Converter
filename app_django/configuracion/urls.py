@@ -16,7 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from converter.views import *
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('converter_csv/', API_cargar_csv),
 ]

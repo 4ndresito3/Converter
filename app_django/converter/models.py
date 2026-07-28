@@ -44,13 +44,13 @@ class Segmento(models.Model):
 class Canton(models.Model):
     codigo = models.CharField(max_length = 2, primary_key = True)
     provincia = models.CharField(choices = Provincias.choices)
-    nombre = models.CharField(max_length = 50)
+    nombre = models.CharField(max_length = 50, default = '-')
 
 ### Barrio/Distrito/Pedanía
 class Parroquia(models.Model):
     codigo = models.CharField(max_length = 2, primary_key = True)
     canton = models.ForeignKey(Canton)
-    nombre = models.CharField(max_length = 100)
+    nombre = models.CharField(max_length = 100, default = '-')
     # tipo URBANA | RURAL
 
 class Identificador(models.Model):
@@ -61,6 +61,20 @@ class Identificador(models.Model):
     estrato = models.ForeignKey(Estrato, on_delete = models.DO_NOTHING)
     segmento = models.ForeignKey(Segmento, on_delete = models.DO_NOTHING)
     n_cuestionario = models.CharField(max_length=4)
+    
+    def save(self, *args, **kwargs):
+        codigo = self.codigo
+        provincia = Provincias.names(codigo[:2])
+        canton = Canton.objects.get_or_create(codigo=codigo[2:4], provincia = provincia)[0]
+        estrato = Estrato.objects.get_or_create(codigo = codigo[6:8], descripcion = '')[0]
+        segmento = Segmento.objects.get_or_create(codigo = codigo[8:13], estrato = estrato)[0]
+        self.provincia = provincia
+        self.canton = canton
+        self.parroquia = Parroquia.objects.get_or_create(codigo = codigo[4:6], canton = canton)[0]
+        self.estrato = estrato
+        self.segmento = segmento
+        self.n_cuestionario = codigo[13:]
+        super().save(*args, **kwargs)
 
 class ArbolDisperso(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
