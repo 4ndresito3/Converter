@@ -1,0 +1,30 @@
+services:
+  web:
+    image: converter-app
+    container_name: converter_web
+    command: python /app/manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./app_django/:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+
+  db:
+    image: mariadb:10.11
+    container_name: mariadb_db
+    restart: on-failure
+    environment:
+      MYSQL_ROOT_PASSWORD: ${ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./maria-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+
