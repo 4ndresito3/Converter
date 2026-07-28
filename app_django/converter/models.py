@@ -1,6 +1,10 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
+class Log(models.Model):
+    tipo = models.CharField()
+    mensaje = models.CharField()
+
 class Provincias(models.TextChoices):
     AZUAY = '01', 'AZUAY'
     BOLIVAR = '02', 'BOLIVAR'
