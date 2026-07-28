@@ -2,8 +2,8 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Log(models.Model):
-    tipo = models.CharField()
-    mensaje = models.CharField()
+    tipo = models.CharField(max_length=10)
+    mensaje = models.CharField(max_length=255)
 
 class Provincias(models.TextChoices):
     AZUAY = '01', 'AZUAY'
@@ -43,21 +43,21 @@ class Segmento(models.Model):
 ### Municipio
 class Canton(models.Model):
     codigo = models.CharField(max_length = 2, primary_key = True)
-    provincia = models.CharField(choices = Provincias.choices)
+    provincia = models.CharField(max_length= 2,choices = Provincias.choices)
     nombre = models.CharField(max_length = 50, default = '-')
 
 ### Barrio/Distrito/Pedanía
 class Parroquia(models.Model):
     codigo = models.CharField(max_length = 2, primary_key = True)
-    canton = models.ForeignKey(Canton)
+    canton = models.ForeignKey(Canton, on_delete = models.DO_NOTHING)
     nombre = models.CharField(max_length = 100, default = '-')
     # tipo URBANA | RURAL
 
 class Identificador(models.Model):
     codigo = models.CharField(max_length = 17, unique = True, primary_key = True)
     provincia = models.CharField(max_length = 2, choices = Provincias.choices)
-    canton = models.ForeignKey(Canton)
-    parroquia = models.ForeignKey(Parroquia)
+    canton = models.ForeignKey(Canton, on_delete = models.DO_NOTHING)
+    parroquia = models.ForeignKey(Parroquia, on_delete = models.DO_NOTHING)
     estrato = models.ForeignKey(Estrato, on_delete = models.DO_NOTHING)
     segmento = models.ForeignKey(Segmento, on_delete = models.DO_NOTHING)
     n_cuestionario = models.CharField(max_length=4)
@@ -77,7 +77,7 @@ class Identificador(models.Model):
         super().save(*args, **kwargs)
 
 class ArbolDisperso(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     numero_terreno = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(150)])
     numero_linea = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(15)])
     clave_cultivo = models.CharField(max_length = 3)
@@ -98,7 +98,7 @@ class ArbolDisperso(models.Model):
     factor_expansion = models.FloatField(max_length = 18)
 
 class AveCampo(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     
     # Existencia de Aves de Campo
     existencia_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
@@ -157,7 +157,7 @@ class AveCampo(models.Model):
     
 class AvePlantel(models.Model):
     # Variables Identificadoras
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
 
     # Actividad y Capacidad Instalada (1 a 5 para actividad)
     actividad_plantel = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
@@ -257,7 +257,7 @@ class AvePlantel(models.Model):
 
 class CaracteristicaGeneral(models.Model):
     # Variables Identificadoras
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
 
     # Características del Productor / UPA (Rango 1 a 2 convertido a Boolean)
     vive_en_el_predio_la_persona_productora = models.BooleanField(
@@ -337,7 +337,7 @@ class CaracteristicaGeneral(models.Model):
     )
 
 class CultivoPermanente(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     
     # Información Básica del Cultivo
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(25)])
@@ -486,7 +486,7 @@ class CultivoPermanente(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True)
 
 class CultivoTransitorio(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
 
     # Datos Generales del Cultivo
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(25)])
@@ -640,7 +640,7 @@ class CultivoTransitorio(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True)
 
 class Empleo(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
@@ -714,7 +714,7 @@ class Empleo(models.Model):
     factor_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class FlorPermanente(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Información Básica de la Flor / Cultivo
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(9)])
     clave_de_cultivo_campo = models.IntegerField(validators=[MinValueValidator(700), MaxValueValidator(720)])
@@ -818,7 +818,7 @@ class FlorPermanente(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True)
 
 class FlorTransitoria(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Datos Generales del Cultivo / Flor
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(9)])
     clave_de_cultivo_campo = models.IntegerField(validators=[MinValueValidator(721), MaxValueValidator(750)])
@@ -928,7 +928,7 @@ class FlorTransitoria(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True)
 
 class GanadoOvino(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(1.0), MaxValueValidator(99999999.99)],
         verbose_name='Superficie en hectáreas'
@@ -959,7 +959,7 @@ class GanadoOvino(models.Model):
     factor_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class GanadoPorcino(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
@@ -1076,7 +1076,7 @@ class GanadoPorcino(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class GanadoVacuno(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
@@ -1382,7 +1382,7 @@ class GanadoVacuno(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class MovimientoGanado(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Movimiento por Tipo (Inventario/Altas/Bajas dependiendo del tipo de movimiento que defina la línea)
     machos_y_hembras = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(1000)],
@@ -1443,7 +1443,7 @@ class MovimientoGanado(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class OtraEspecie(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(1.0), MaxValueValidator(99999.99)],
@@ -1483,7 +1483,7 @@ class OtraEspecie(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class PastoCultivado(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Detalles del Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
     clave_de_cultivo_campo = models.CharField(max_length=3, null=True, blank=True, verbose_name='Clave de cultivo_campo')
@@ -1657,7 +1657,7 @@ class PastoCultivado(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class UsoSuelo(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Detalle de Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
     clave_de_cultivo_campo = models.CharField(max_length=3, null=True, blank=True, verbose_name='Clave de cultivo_campo')
@@ -1704,7 +1704,7 @@ class UsoSuelo(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class VentaGanadoOvino(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Ventas Detalladas
     machos_menores_6_meses = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(99)],
@@ -1752,7 +1752,7 @@ class VentaGanadoOvino(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
     
 class VentaGanadoPorcino(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Ventas Detalladas
     ventas_machos_menores_2_meses = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(99)],
@@ -1802,7 +1802,7 @@ class VentaGanadoPorcino(models.Model):
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
 class VentaGanadoVacuno(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING, related_name = 'arboles_dispersos')
+    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Ventas Detalladas - Machos
     ventas_terneros = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
