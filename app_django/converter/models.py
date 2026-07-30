@@ -2,6 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Log(models.Model):
+    fecha = models.DateTimeField(auto_now_add = True)
     tipo = models.CharField(max_length=10)
     mensaje = models.CharField(max_length=255)
 
@@ -63,39 +64,40 @@ class Identificador(models.Model):
     n_cuestionario = models.CharField(max_length=4)
     
     def save(self, *args, **kwargs):
-        codigo = self.codigo
-        provincia = Provincias.names(codigo[:2])
-        canton = Canton.objects.get_or_create(codigo=codigo[2:4], provincia = provincia)[0]
-        estrato = Estrato.objects.get_or_create(codigo = codigo[6:8], descripcion = '')[0]
-        segmento = Segmento.objects.get_or_create(codigo = codigo[8:13], estrato = estrato)[0]
-        self.provincia = provincia
-        self.canton = canton
-        self.parroquia = Parroquia.objects.get_or_create(codigo = codigo[4:6], canton = canton)[0]
-        self.estrato = estrato
-        self.segmento = segmento
-        self.n_cuestionario = codigo[13:]
+        if self._state.adding:
+            codigo = self.codigo
+            provincia = codigo[:2] if codigo[:2] in Provincias.values else Provincias.ZONAS_NO_DELIMITADAS
+            canton = Canton.objects.get_or_create(codigo=codigo[2:4], provincia = provincia)[0]
+            estrato = Estrato.objects.get_or_create(codigo = codigo[6:8], descripcion = '')[0]
+            segmento = Segmento.objects.get_or_create(codigo = codigo[8:13], estrato = estrato)[0]
+            self.provincia = provincia
+            self.canton = canton
+            self.parroquia = Parroquia.objects.get_or_create(codigo = codigo[4:6], canton = canton)[0]
+            self.estrato = estrato
+            self.segmento = segmento
+            self.n_cuestionario = codigo[13:]
         super().save(*args, **kwargs)
 
 class ArbolDisperso(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
-    numero_terreno = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(150)])
-    numero_linea = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(15)])
-    clave_cultivo = models.CharField(max_length = 3)
-    numero_arboles = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(99999)])
-    cantidad_cosechada = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(99999999.99)])
-    nombre_unidad_cosecha = models.CharField(max_length = 2)
-    libras_unidad_cosecha = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(2200.00)])
-    estado_primario_cosecha = models.CharField(max_length = 2)
-    cantidad_vendida = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)])
-    nombre_unidad_venta = models.CharField(max_length = 2)
-    libras_unidad_venta = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(2200.00)])
-    estado_primario_venta = models.CharField(max_length = 2)
-    autoconsumo = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)])
-    clave_cultivo_publicacion = models.CharField(max_length = 8)
-    produccion_tm = models.IntegerField(max_length = 8)
-    ventas_totales = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)])
-    total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)])
-    factor_expansion = models.FloatField(max_length = 18)
+    numero_terreno = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(150)], null = True)
+    numero_linea = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(15)], null = True)
+    clave_cultivo = models.CharField(max_length = 3, null = True)
+    numero_arboles = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(99999)], null = True)
+    cantidad_cosechada = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(99999999.99)], null = True)
+    nombre_unidad_cosecha = models.CharField(max_length = 2, null = True)
+    libras_unidad_cosecha = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(2200.00)], null = True)
+    estado_primario_cosecha = models.CharField(max_length = 2, null = True)
+    cantidad_vendida = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
+    nombre_unidad_venta = models.CharField(max_length = 2, null = True)
+    libras_unidad_venta = models.FloatField(validators = [MinValueValidator(1), MaxValueValidator(2200.00)], null = True)
+    estado_primario_venta = models.CharField(max_length = 2, null = True)
+    autoconsumo = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
+    clave_cultivo_publicacion = models.CharField(max_length = 8, null = True)
+    produccion_tm = models.IntegerField(max_length = 8, null = True)
+    ventas_totales = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
+    total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
+    factor_expansion = models.FloatField(max_length = 18, null = True)
 
 class AveCampo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
