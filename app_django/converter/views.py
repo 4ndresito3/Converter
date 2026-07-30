@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from django.http import HttpResponse
 import pandas as pd
 from .models import *
 
@@ -25,9 +26,14 @@ def API_cargar_csv(request):
                                      total_nacional = linea[21],
                                      factor_expansion = linea[22]
                                     )
-    file_csv = request.FILES.get('file.csv')
-    data_frame = pd.read_csv(file_csv)
+    file_csv = request.FILES.get('file')
+    data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', ''])
+    data_frame = data_frame.values.tolist()
     headers = data_frame[0]
     for linea in data_frame[1:]:
-        id = Identificador.objects.create(codigo = linea[0])
+        id = Identificador.objects.get_or_create(codigo = str(linea[0]))[0]
         cargar_arbol_disperso(linea = linea, id = id)
+    return HttpResponse('Letsgoo')
+
+def API_mostrar_formulario(request):
+    return render(request, 'converter/pruebas_csv.html')

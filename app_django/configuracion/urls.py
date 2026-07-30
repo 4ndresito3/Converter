@@ -21,4 +21,5 @@ from converter.views import *
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('converter_csv/', API_cargar_csv),
+    path('subir_csv/', API_mostrar_formulario)
 ]
