@@ -6,3 +6,7 @@ from .models import *
 @register(Log)
 class LogAdmin(admin.ModelAdmin):
     list_display = ['fecha','tipo','mensaje']
+    
+@register(ArbolDisperso)
+class ArbolDispersoAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in ArbolDisperso._meta.fields]
