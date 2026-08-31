@@ -1,6 +1,12 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 
+def parsear_csv(file_csv):
+    import pandas as pd
+    data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', ''])
+    data_frame = data_frame.values.tolist()
+    return data_frame
+
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
     tipo = models.CharField(max_length=10)
@@ -98,6 +104,34 @@ class ArbolDisperso(models.Model):
     ventas_totales = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     factor_expansion = models.FloatField(max_length = 18, null = True)
+
+    def cargar_csv(file_csv):
+        data_frame = parsear_csv(file_csv)
+
+        for linea in data_frame[1:]:
+            id = Identificador.objects.get_or_create(codigo = str(linea[0]))[0]
+            ArbolDisperso.objects.create(identificador = id, 
+                                numero_terreno = linea[5],
+                                numero_linea = linea[6],
+                                clave_cultivo = linea[7],
+                                numero_arboles = linea[8],
+                                cantidad_cosechada = linea[9],
+                                nombre_unidad_cosecha = linea[10],
+                                libras_unidad_cosecha = linea[11],
+                                estado_primario_cosecha = linea[12],
+                                cantidad_vendida = linea[13],
+                                nombre_unidad_venta = linea[14],
+                                libras_unidad_venta = linea[15],
+                                estado_primario_venta = linea[16],
+                                autoconsumo = linea[17],
+                                clave_cultivo_publicacion = linea[18],
+                                produccion_tm = linea[19],
+                                ventas_totales = linea[20],
+                                total_nacional = 0,
+                                factor_expansion = linea[22]
+                            )
+
+
 
 class AveCampo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
