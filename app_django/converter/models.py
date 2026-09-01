@@ -1,12 +1,44 @@
 from django.db import models, transaction
 from django.core.validators import MinValueValidator, MaxValueValidator
+from .functions import loggear
 
 
 def parsear_csv(file_csv):
     import pandas as pd
     data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
-    data_frame = data_frame.values.tolist()
     return data_frame
+
+def crear_mapa_alias(modelo):
+    mapa = {}
+
+    for campo_modelo, alias in modelo.get_lista_alias().items():
+        for nombre in alias:
+
+            if nombre in mapa:
+                loggear("ERROR",f"Campo repetido: {nombre} en {str(modelo)}")
+
+            mapa[nombre] = campo_modelo
+
+    return mapa
+
+def normalizar_dataframe(dataframe,mapa_alias):
+    dataframe = dataframe.copy()
+
+    columnas_renombradas = {
+        columna: mapa_alias[columna]
+        for columna in dataframe.columns
+        if columna in mapa_alias
+    }
+
+    return dataframe.rename(columns=columnas_renombradas)
+
+def obtener_campos_importables(modelo):
+    return {
+        campo.name
+        for campo in modelo._meta.concrete_fields
+        if not campo.primary_key
+        and campo.name != "identificador"
+    }
 
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
@@ -106,32 +138,54 @@ class ArbolDisperso(models.Model):
     total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     factor_expansion = models.FloatField(max_length = 18, null = True)
 
+
+    def get_lista_alias():
+        return {
+            "numero_terreno": ["ad_numt"],
+            "numero_linea": ["ad_numl"],
+            "clave_cultivo": ["rc_clacul"],
+            "numero_arboles": ["ad_k604"],
+            "cantidad_cosechada": ["ad_k605"],
+            "nombre_unidad_cosecha": ["ad_k606"],
+            "libras_unidad_cosecha": ["ad_k607"],
+            "estado_primario_cosecha": ["ad_k609"],
+            "cantidad_vendida": ["ad_k610"],
+            "nombre_unidad_venta": ["ad_k611"],
+            "libras_unidad_venta": ["ad_k612"],
+            "estado_primario_venta": ["ad_k614"],
+            "autoconsumo": ["ad_autoconsumo"],
+            "clave_cultivo_publicacion": ["ad_clavecu"],
+            "produccion_tm": ["ad_prod"],
+            "ventas_totales": ["ventas"],
+            "total_nacional": ["ad_tn"],
+            "factor_expansion": ["fact_exp_fin"],
+        }
+    
     def cargar_csv(file_csv):
         data_frame = parsear_csv(file_csv)
+        data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(ArbolDisperso))
+        campos_modelo = obtener_campos_importables(ArbolDisperso)
+        campos_disponibles = campos_modelo.intersection(data_frame.columns)
+
         with transaction.atomic():
             arboles_crear = []
-            for linea in data_frame[1:]:
-                id = Identificador.objects.get_or_create(codigo = str(linea[0]))[0]
-                arboles_crear.append(ArbolDisperso(identificador = id, 
-                                    numero_terreno = linea[5],
-                                    numero_linea = linea[6],
-                                    clave_cultivo = linea[7],
-                                    numero_arboles = linea[8],
-                                    cantidad_cosechada = linea[9],
-                                    nombre_unidad_cosecha = linea[10],
-                                    libras_unidad_cosecha = linea[11],
-                                    estado_primario_cosecha = linea[12],
-                                    cantidad_vendida = linea[13],
-                                    nombre_unidad_venta = linea[14],
-                                    libras_unidad_venta = linea[15],
-                                    estado_primario_venta = linea[16],
-                                    autoconsumo = linea[17],
-                                    clave_cultivo_publicacion = linea[18],
-                                    produccion_tm = linea[19],
-                                    ventas_totales = linea[20],
-                                    total_nacional = linea[21],
-                                    factor_expansion = linea[22]
-                                ))
+            for linea in data_frame.to_dict(orient="records"):
+                id = Identificador.objects.get_or_create(codigo = str(linea["Identificador"]))[0]
+                datos_arbol = {
+                    campo: (
+                        0
+                        if campo == "total_nacional"
+                        else linea[campo]
+                    )
+                    for campo in campos_disponibles
+                }
+
+                arboles_crear.append(
+                    ArbolDisperso(
+                        identificador=id,
+                        **datos_arbol,
+                    )
+                )
             ArbolDisperso.objects.bulk_create(arboles_crear, batch_size=2000)
 
 
