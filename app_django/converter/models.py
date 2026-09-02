@@ -220,10 +220,10 @@ class AveCampo(models.Model):
     otros_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)])
 
     # Variables de Región
-    region_sierra = models.CharField(max_length=8)
-    region_costa = models.CharField(max_length=8)
-    region_amazonia = models.CharField(max_length=8)
-    zona_no_delimitada = models.CharField(max_length=8)
+    region_sierra = models.CharField(max_length=20)
+    region_costa = models.CharField(max_length=20)
+    region_amazonia = models.CharField(max_length=20)
+    zona_no_delimitada = models.CharField(max_length=20)
     
     # Totales y Agrupaciones (Sin rango específico definido en el Excel, se permiten nulos/en blanco si el dato puede faltar)
     total_nacional = models.IntegerField(null=True, blank=True)
