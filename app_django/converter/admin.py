@@ -10,3 +10,7 @@ class LogAdmin(admin.ModelAdmin):
 @register(ArbolDisperso)
 class ArbolDispersoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in ArbolDisperso._meta.fields]
+
+@register(AveCampo)
+class AveCampoAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in AveCampo._meta.fields]
