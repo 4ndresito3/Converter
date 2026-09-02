@@ -40,6 +40,157 @@ def obtener_campos_importables(modelo):
         and campo.name != "identificador"
     }
 
+def crear_identificadores_en_lote(codigos):
+    # Identificadores que ya existen
+    identificadores = Identificador.objects.in_bulk(
+        codigos,
+        field_name="codigo",
+    )
+
+    codigos_faltantes = set(codigos) - identificadores.keys()
+
+    if not codigos_faltantes:
+        return identificadores
+
+    # Cargamos las tablas auxiliares una sola vez
+    cantones = {
+        (canton.provincia, canton.codigo): canton
+        for canton in Canton.objects.all()
+    }
+
+    estratos = {
+        estrato.codigo: estrato
+        for estrato in Estrato.objects.all()
+    }
+
+    segmentos = {
+        (segmento.estrato_id, segmento.codigo): segmento
+        for segmento in Segmento.objects.all()
+    }
+
+    parroquias = {
+        (parroquia.canton_id, parroquia.codigo): parroquia
+        for parroquia in Parroquia.objects.all()
+    }
+
+    nuevos_identificadores = []
+
+    for codigo in codigos_faltantes:
+        provincia_codigo = codigo[:2]
+
+        provincia = (
+            provincia_codigo
+            if provincia_codigo in Provincias.values
+            else Provincias.ZONAS_NO_DELIMITADAS
+        )
+
+        codigo_canton = codigo[2:4]
+        codigo_parroquia = codigo[4:6]
+        codigo_estrato = codigo[6:8]
+        codigo_segmento = codigo[8:13]
+        numero_cuestionario = codigo[13:]
+
+        # Cantón
+        clave_canton = (provincia, codigo_canton)
+        canton = cantones.get(clave_canton)
+
+        if canton is None:
+            canton = Canton.objects.create(
+                codigo=codigo_canton,
+                provincia=provincia,
+            )
+            cantones[clave_canton] = canton
+
+        # Estrato
+        estrato = estratos.get(codigo_estrato)
+
+        if estrato is None:
+            estrato = Estrato.objects.create(
+                codigo=codigo_estrato,
+                descripcion="",
+            )
+            estratos[codigo_estrato] = estrato
+
+        # Segmento
+        clave_segmento = (estrato.pk, codigo_segmento)
+        segmento = segmentos.get(clave_segmento)
+
+        if segmento is None:
+            segmento = Segmento.objects.create(
+                codigo=codigo_segmento,
+                estrato=estrato,
+            )
+            segmentos[clave_segmento] = segmento
+
+        # Parroquia
+        clave_parroquia = (canton.pk, codigo_parroquia)
+        parroquia = parroquias.get(clave_parroquia)
+
+        if parroquia is None:
+            parroquia = Parroquia.objects.create(
+                codigo=codigo_parroquia,
+                canton=canton,
+            )
+            parroquias[clave_parroquia] = parroquia
+
+        identificador = Identificador(
+            codigo=codigo,
+            provincia=provincia,
+            canton=canton,
+            parroquia=parroquia,
+            estrato=estrato,
+            segmento=segmento,
+            n_cuestionario=numero_cuestionario,
+        )
+
+        nuevos_identificadores.append(identificador)
+
+    Identificador.objects.bulk_create(
+        nuevos_identificadores,
+        batch_size=2000,
+    )
+
+    identificadores.update({
+        identificador.codigo: identificador
+        for identificador in nuevos_identificadores
+    })
+
+    return identificadores
+
+def cargar_csv(file_csv,modelo):
+    data_frame = parsear_csv(file_csv)
+    data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
+    campos_modelo = obtener_campos_importables(modelo)
+    campos_disponibles = campos_modelo.intersection(data_frame.columns)
+
+    lineas = data_frame.to_dict(orient="records")
+    tamano_bulk = int(min(len(lineas)*0.1,2000))
+    codigos = {
+        str(linea["Identificador"]).strip()
+        for linea in lineas
+    }
+    with transaction.atomic():
+        identificadores = crear_identificadores_en_lote(codigos)
+        modelos_crear = []
+        for linea in lineas:
+            codigo = str(linea["Identificador"]).strip()
+            datos_modelo = {
+                campo: (
+                    0
+                    if campo in modelo.get_atributos_incoherentes()
+                    else linea[campo]
+                )
+                for campo in campos_disponibles
+            }
+
+            modelos_crear.append(
+                modelo(
+                    identificador=identificadores[codigo],
+                    **datos_modelo,
+                )
+            )
+        modelo.objects.bulk_create(modelos_crear, batch_size=tamano_bulk)
+
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
     tipo = models.CharField(max_length=10)
@@ -102,20 +253,6 @@ class Identificador(models.Model):
     segmento = models.ForeignKey(Segmento, on_delete = models.DO_NOTHING)
     n_cuestionario = models.CharField(max_length=4)
     
-    def save(self, *args, **kwargs):
-        if self._state.adding:
-            codigo = self.codigo
-            provincia = codigo[:2] if codigo[:2] in Provincias.values else Provincias.ZONAS_NO_DELIMITADAS
-            canton = Canton.objects.get_or_create(codigo=codigo[2:4], provincia = provincia)[0]
-            estrato = Estrato.objects.get_or_create(codigo = codigo[6:8], descripcion = '')[0]
-            segmento = Segmento.objects.get_or_create(codigo = codigo[8:13], estrato = estrato)[0]
-            self.provincia = provincia
-            self.canton = canton
-            self.parroquia = Parroquia.objects.get_or_create(codigo = codigo[4:6], canton = canton)[0]
-            self.estrato = estrato
-            self.segmento = segmento
-            self.n_cuestionario = codigo[13:]
-        super().save(*args, **kwargs)
 
 class ArbolDisperso(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
@@ -138,6 +275,8 @@ class ArbolDisperso(models.Model):
     total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     factor_expansion = models.FloatField(max_length = 18, null = True)
 
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
 
     def get_lista_alias():
         return {
@@ -161,32 +300,6 @@ class ArbolDisperso(models.Model):
             "factor_expansion": ["fact_exp_fin"],
         }
     
-    def cargar_csv(file_csv):
-        data_frame = parsear_csv(file_csv)
-        data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(ArbolDisperso))
-        campos_modelo = obtener_campos_importables(ArbolDisperso)
-        campos_disponibles = campos_modelo.intersection(data_frame.columns)
-
-        with transaction.atomic():
-            arboles_crear = []
-            for linea in data_frame.to_dict(orient="records"):
-                id = Identificador.objects.get_or_create(codigo = str(linea["Identificador"]))[0]
-                datos_arbol = {
-                    campo: (
-                        0
-                        if campo == "total_nacional"
-                        else linea[campo]
-                    )
-                    for campo in campos_disponibles
-                }
-
-                arboles_crear.append(
-                    ArbolDisperso(
-                        identificador=id,
-                        **datos_arbol,
-                    )
-                )
-            ArbolDisperso.objects.bulk_create(arboles_crear, batch_size=2000)
 
 
 
@@ -247,6 +360,50 @@ class AveCampo(models.Model):
     
     # Variable Estadística
     factor_expansion = models.FloatField(null=True, blank=True)
+
+    def get_atributos_incoherentes():
+        return ["total_nacional","total_existencia_aves","total_ventas_aves","total_autoconsumo_aves"]
+    
+    def get_lista_alias():
+        return {
+            "existencia_gallos_gallinas": ["ac_k1201"],
+            "existencia_pollos_pollitas": ["ac_k1202"],
+            "existencia_patos": ["ac_k1203"],
+            "existencia_pavos": ["ac_k1204"],
+            "consumo_aves_campo": ["ac_k1210"],
+            "ventas_gallos_gallinas": ["ac_k021211"],
+            "ventas_pollos_pollitas": ["ac_k021212"],
+            "ventas_patos": ["ac_k021213"],
+            "ventas_pavos": ["ac_k021214"],
+            "autoconsumo_gallos": ["ac_cons_gallos"],
+            "autoconsumo_pollos": ["ac_cons_pollitos"],
+            "autoconsumo_patos": ["ac_cons_patos"],
+            "autoconsumo_pavos": ["ac_cons_pavos"],
+            "produccion_destinos_huevos": ["ac_k1215"],
+            "produccion_huevos": ["ac_k1216"],
+            "autoconsumo_huevos": ["ac_k1217"],
+            "ventas_huevos": ["ac_k1218"],
+            "otros_destinos_huevos": ["ac_k1219"],
+            "region_sierra": ["ac_trs"],
+            "region_costa": ["ac_trc"],
+            "region_amazonia": ["ac_tro"],
+            "zona_no_delimitada": ["ac_znd"],
+            "total_nacional": ["ac_tn"],
+            "total_general": ["ac_total"],
+            "ventas_totales_gallos": ["ac_vengayga"],
+            "autoconsumo_totales_gallos": ["ac_autogayga"],
+            "ventas_totales_pollos": ["ac_venpoypo"],
+            "autoconsumo_totales_pollos": ["ac_autopoypo"],
+            "ventas_totales_patos": ["ac_venpatos"],
+            "autoconsumo_totales_patos": ["ac_autopatos"],
+            "ventas_totales_pavos": ["ac_venpavos"],
+            "autoconsumo_totales_pavos": ["ac_autopavos"],
+            "total_existencia_aves": ["aves_existencia"],
+            "total_ventas_aves": ["aves_ventas"],
+            "total_autoconsumo_aves": ["aves_autoconsumo"],
+            "factor_expansion": ["fact_exp_fin"]
+        }
+
     
 class AvePlantel(models.Model):
     # Variables Identificadoras
