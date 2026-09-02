@@ -7,7 +7,7 @@ from .functions import *
 # Create your views here.
 def API_cargar_csv(request):
     file_csv = request.FILES.get('file')
-    model,_ = csv_detection(file_csv)
+    model,_ = csv_detection(file_csv.name)
     model.cargar_csv(file_csv)
     return HttpResponse('Letsgoo')
 
