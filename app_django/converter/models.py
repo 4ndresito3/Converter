@@ -1010,29 +1010,29 @@ class CaracteristicaGeneral(models.Model):
     )
 
     # Demografía del Productor
-    sexo = models.BooleanField(
-        verbose_name='Sexo', help_text="1: Opción A, 2: Opción B (Ej. 1:Hombre, 2:Mujer)", null=True, blank=True
+    sexo = models.CharField(
+        max_length= 6, verbose_name='Sexo', help_text="1: Opción A, 2: Opción B (Ej. 1:Hombre, 2:Mujer)", null=True, blank=True
     )
     edad = models.IntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(99)],
         verbose_name='Edad'
     )
-    rango_de_edad = models.IntegerField(
-        validators=[MinValueValidator(0), MaxValueValidator(99)],
+    rango_de_edad = models.CharField(
+        max_length=50,
         verbose_name='Rango de edad'
     )
     
     # Opciones de Catálogo (Rango extendido o especial)
-    definicion_segun_cultura_y_costumbres = models.IntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(999)],
+    definicion_segun_cultura_y_costumbres = models.CharField(
+        max_length=30,
         verbose_name='Definición según cultura y costumbres'
     )
-    instruccion_formal = models.IntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(999)],
+    instruccion_formal = models.CharField(
+        max_length=30,
         verbose_name='Instrucción formal (catálogo completo)'
     )
-    instruccion_formal_agrupada = models.IntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(7)],
+    instruccion_formal_agrupada = models.CharField(
+        max_length=30,
         verbose_name='Instrucción formal (agrupada)'
     )
 
@@ -1055,8 +1055,8 @@ class CaracteristicaGeneral(models.Model):
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
         verbose_name='Superficie total'
     )
-    unidad_de_medida_de_los_terrenos = models.IntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(3)],
+    unidad_de_medida_de_los_terrenos = models.CharField(
+        max_length=30,
         verbose_name='Unidad de medida de los terrenos'
     )
     superficie_total_en_hectareas = models.FloatField(
@@ -1065,12 +1065,73 @@ class CaracteristicaGeneral(models.Model):
     )
 
     # Clasificaciones Generales
-    rango_de_tamano_de_upa = models.IntegerField(
-        verbose_name='Rango de Tamaño de UPA', null=True, blank=True
+    rango_de_tamano_de_upa = models.CharField(
+        max_length=50, verbose_name='Rango de Tamaño de UPA', null=True, blank=True
     )
     definicion_de_productor = models.BooleanField(
         verbose_name='Definición de productor', null=True, blank=True
     )
+
+    def get_atributos_incoherentes():
+        return []
+    
+    def get_lista_alias():
+        return {
+            "vive_en_el_predio_la_persona_productora": [
+                "cg_vive_predio_pr"
+            ],
+            "terrenos_dentro_del_segmento": [
+                "cg_terredensm"
+            ],
+            "distancia_de_la_upa_a_la_vivienda": [
+                "cg_dista_pre_viv"
+            ],
+            "sexo": [
+                "cg_k100"
+            ],
+            "edad": [
+                "cg_k101"
+            ],
+            "definicion_segun_cultura_y_costumbres": [
+                "cg_se_define"
+            ],
+            "instruccion_formal": [
+                "cg_k102"
+            ],
+            "seguro_social_campesino": [
+                "cg_segsoccam"
+            ],
+            "dispone_de_computador": [
+                "cg_dispo_comp"
+            ],
+            "dispone_de_telefono_inteligente": [
+                "cg_dispo_tlfint"
+            ],
+            "dispone_de_internet": [
+                "cg_dispo_internet"
+            ],
+            "superficie_total": [
+                "cg_superficie"
+            ],
+            "unidad_de_medida_de_los_terrenos": [
+                "cg_unidadmedida"
+            ],
+            "superficie_total_en_hectareas": [
+                "sup_ha"
+            ],
+            "rango_de_edad": [
+                "edad_rango"
+            ],
+            "instruccion_formal_agrupada": [
+                "instrucción"
+            ],
+            "rango_de_tamano_de_upa": [
+                "grupo1"
+            ],
+            "definicion_de_productor": [
+                "Productor"
+            ],
+        }
 
 class CultivoPermanente(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
