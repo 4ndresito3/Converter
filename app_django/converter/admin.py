@@ -22,6 +22,10 @@ class AvePlantelAdmin(admin.ModelAdmin):
 @register(CaracteristicaGeneral)
 class CaracteristicaGeneralAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in CaracteristicaGeneral._meta.fields]
+    
+@register(VentaGanadoOvino)
+class VentaGanadoOvinoAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in VentaGanadoOvino._meta.fields]
 
 @register(VentaGanadoPorcino)
 class VentaGanadoPorcinoAdmin(admin.ModelAdmin):

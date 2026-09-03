@@ -2521,10 +2521,10 @@ class VentaGanadoOvino(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=8, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=8, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no Delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
 
     # Totales y Estadísticas Agregadas
     total_nacional = models.FloatField(
@@ -2547,6 +2547,26 @@ class VentaGanadoOvino(models.Model):
     
     # Variable Estadística
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+    
+    def get_lista_alias():
+        return {
+            "machos_menores_6_meses": ["vgo_ncventmamen6mes"],
+            "machos_mayores_6_meses": ["vgo_ncventmamas6mes"],
+            "hembras_menores_6_meses": ["vgo_ncventhemmen6mes"],
+            "hembras_mayores_6_meses": ["vgo_ncventhemmas6mes"],
+            "sierra": ["vm_trs"],
+            "costa": ["vm_trc"],
+            "amazonia": ["vm_tro"],
+            "zona_no_delimitada": ["vm_znd"],
+            "total_nacional": ["vm_tn"],
+            "total_venta_menores": ["vm6m"],
+            "total_venta_mayores": ["vmy6m"],
+            "total_venta": ["TOTAL"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
     
 class VentaGanadoPorcino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
