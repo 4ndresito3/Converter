@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('converter', '0009_alter_ventaganadoporcino_amazonia_and_more'),
+        ('converter', '0013_alter_caracteristicageneral_rango_de_tamano_de_upa'),
     ]
 
     operations = [
