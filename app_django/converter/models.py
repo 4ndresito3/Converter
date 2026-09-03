@@ -2040,14 +2040,35 @@ class VentaGanadoPorcino(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=8, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=8, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no Delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
 
     # Totales y Variable Estadística
     total_nacional = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+
+    def get_lista_alias():
+        return {
+            "ventas_machos_menores_2_meses": ["vgp_ncventmamen2mes"],
+            "ventas_machos_mayores_2_meses": ["vgp_ncventmamay2mes"],
+            "ventas_hembras_menores_2_meses": ["vgp_ncventhemmen2mes"],
+            "ventas_hembras_mayores_2_meses": ["vgp_ncventhemay2mes"],
+            "total_sacrificados": ["vgp_totsacrif"],
+            "total_venta_menores": ["ventasm2m"],
+            "total_venta_mayores": ["ventasmy2m"],
+            "total_venta_general": ["TOTAL"],
+            "sierra": ["vm_trs"],
+            "costa": ["vm_trc"],
+            "amazonia": ["vm_tro"],
+            "zona_no_delimitada": ["vm_znd"],
+            "total_nacional": ["vm_tn"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
 
 class VentaGanadoVacuno(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
