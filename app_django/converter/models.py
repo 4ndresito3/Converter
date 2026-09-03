@@ -1,7 +1,7 @@
 from django.db import models, transaction
 from django.core.validators import MinValueValidator, MaxValueValidator
 from .functions import loggear
-
+import pandas as pd
 
 def parsear_csv(file_csv):
     import pandas as pd
@@ -39,6 +39,35 @@ def obtener_campos_importables(modelo):
         if not campo.primary_key
         and campo.name != "identificador"
     }
+
+def convertir_booleano_encuesta(valor):
+    if valor is None or pd.isna(valor):
+        return None
+
+    if isinstance(valor, bool):
+        return valor
+
+    valor = str(valor).strip()
+
+    if valor in {"1", "1.0"}:
+        return True
+
+    if valor in {"SI","SÍ","si","sí"}:
+        return True
+
+    if valor in {"2", "2.0"}:
+        return False
+
+    if valor in {"NO","no","No"}:
+        return False
+    
+    # Por ejemplo, los valores vacíos convertidos previamente a 0
+    if valor in {"", "0", "0.0"}:
+        return None
+
+    raise ValueError(
+        f"Valor booleano de encuesta no válido: {valor}"
+    )
 
 def crear_identificadores_en_lote(codigos):
     # Identificadores que ya existen
@@ -172,12 +201,19 @@ def cargar_csv(file_csv,modelo):
     with transaction.atomic():
         identificadores = crear_identificadores_en_lote(codigos)
         modelos_crear = []
+        campos_booleanos = {
+            campo.name
+            for campo in modelo._meta.concrete_fields
+            if isinstance(campo, models.BooleanField)
+        }
         for linea in lineas:
             codigo = str(linea["Identificador"]).strip()
             datos_modelo = {
                 campo: (
                     0
                     if campo in modelo.get_atributos_incoherentes()
+                    else convertir_booleano_encuesta(linea[campo])
+                    if campo in campos_booleanos
                     else linea[campo]
                 )
                 for campo in campos_disponibles
@@ -404,104 +440,556 @@ class AveCampo(models.Model):
 
     
 class AvePlantel(models.Model):
-    # Variables Identificadoras
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    # Posición 1: Identificador
+    identificador = models.ForeignKey(
+        Identificador,
+        null=False,
+        on_delete=models.DO_NOTHING,
+    )
 
-    # Actividad y Capacidad Instalada (1 a 5 para actividad)
-    actividad_plantel = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    # Posición 6: Actividad
+    actividad_plantel = models.CharField(
+        max_length= 25,
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 7-12: Capacidad instalada
+    capacidad_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    capacidad_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    capacidad_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    capacidad_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    capacidad_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    capacidad_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 13-18: Existencia
+    existencia_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    existencia_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    existencia_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    existencia_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    existencia_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    existencia_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 19-24: Total anual
+    total_anual_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_anual_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_anual_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_anual_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_anual_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_anual_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posición 25: Vendió o consumió aves
+    vendio_o_consumio_aves = models.BooleanField(
+        verbose_name="Vendió y/o consumió aves de planteles",
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 26-31: Autoconsumo declarado
+    autoconsumo_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(50000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(50000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(50000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 32-37: Ventas de aves faenadas
+    ventas_carne_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_carne_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_carne_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_carne_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+    ventas_carne_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+    ventas_carne_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 38-43: Ventas de aves en pie
+    ventas_pie_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_pie_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_pie_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_pie_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+    ventas_pie_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+    ventas_pie_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(100000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 44-49: Producción de huevos
+    hubo_produccion_huevos_aves = models.BooleanField(
+        verbose_name=(
+            "Hubo producción, autoconsumo, ventas y otros destinos "
+            "de huevos"
+        ),
+        null=True,
+        blank=True,
+    )
+    produccion_huevos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_huevos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_huevos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    otros_destinos_huevos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    meses_recoge_huevos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 50-54: Producción de huevos de codorniz
+    hubo_produccion_huevos_codorniz = models.BooleanField(
+        verbose_name=(
+            "Hubo producción, autoconsumo, ventas y otros destinos "
+            "de huevos de codorniz"
+        ),
+        null=True,
+        blank=True,
+    )
+    produccion_huevos_codorniz = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_huevos_codorniz = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_huevos_codorniz = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+    otros_destinos_huevos_codorniz = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(3000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 55-56: Vacunación y enfermedades
+    aplico_vacunacion = models.BooleanField(
+        verbose_name="Vacunación",
+        null=True,
+        blank=True,
+    )
+    principal_enfermedad = models.CharField(
+        max_length= 50,
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 57-60: Región
+    region_sierra = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    region_costa = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    region_amazonia = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    zona_no_delimitada = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 61-62: Totales generales
+    total_nacional = models.FloatField(
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(999999.99),
+        ],
+        null=True,
+        blank=True,
+    )
+    total_aves = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 63-68: Número total de aves vendidas
+    numero_aves_vendidas_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    numero_aves_vendidas_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    numero_aves_vendidas_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    numero_aves_vendidas_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    numero_aves_vendidas_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    numero_aves_vendidas_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 69-80: Ventas y autoconsumo totales
+    ventas_totales_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_gallinas_ponedoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_totales_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_gallinas_reproductoras = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_totales_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_pollos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_totales_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_avestruces = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_totales_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_pavos = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    ventas_totales_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    autoconsumo_total_codornices = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posiciones 81-83: Totales
+    total_existencia = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(10000000)],
+        null=True,
+        blank=True,
+    )
+    total_ventas = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+    total_autoconsumo = models.IntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(40000000)],
+        null=True,
+        blank=True,
+    )
+
+    # Posición 84: Factor de expansión
+    factor_expansion = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    def get_atributos_incoherentes():
+        return ["total_nacional","total_existencia","total_ventas","total_autoconsumo"]
     
-    capacidad_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    capacidad_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    capacidad_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    capacidad_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    capacidad_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    capacidad_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
+    def get_lista_alias():
+        return {
+            "actividad_plantel": ["ap_k1221"],
 
-    # Existencia de Aves
-    existencia_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    existencia_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    existencia_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    existencia_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    existencia_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    existencia_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
+            "capacidad_gallinas_ponedoras": ["ap_capacponedoras"],
+            "capacidad_gallinas_reproductoras": ["ap_capacreproductoras"],
+            "capacidad_pollos": ["ap_capacpollitos"],
+            "capacidad_avestruces": ["ap_capacavestruces"],
+            "capacidad_pavos": ["ap_capacpavos"],
+            "capacidad_codornices": ["ap_capaccodornices"],
 
-    # Total al Año
-    total_anual_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_anual_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_anual_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_anual_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_anual_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_anual_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
+            "existencia_gallinas_ponedoras": ["ap_k1222"],
+            "existencia_gallinas_reproductoras": ["ap_k1223"],
+            "existencia_pollos": ["ap_k1224"],
+            "existencia_avestruces": ["ap_k1225"],
+            "existencia_pavos": ["ap_k1226"],
+            "existencia_codornices": ["ap_k1227"],
 
-    # Variables de Sí/No (Conversión a Booleanos, donde 1=Sí, 2=No en las encuestas)
-    vendio_o_consumio_aves = models.BooleanField(verbose_name='Vendió y/o consumió aves de planteles', null=True, blank=True)
-    hubo_produccion_huevos_aves = models.BooleanField(verbose_name='Hubo producción, ventas y otros destinos huevos', null=True, blank=True)
-    hubo_produccion_huevos_codorniz = models.BooleanField(verbose_name='Hubo producción, ventas y otros destinos huevos de codorniz', null=True, blank=True)
-    aplico_vacunacion = models.BooleanField(verbose_name='Vacunación', null=True, blank=True)
+            "total_anual_gallinas_ponedoras": ["ap_ctponedoras"],
+            "total_anual_gallinas_reproductoras": ["ap_ctreproductoras"],
+            "total_anual_pollos": ["ap_ctpollitos"],
+            "total_anual_avestruces": ["ap_ctavestruces"],
+            "total_anual_pavos": ["ap_ctpavos"],
+            "total_anual_codornices": ["ap_ctcodornices"],
 
-    # Autoconsumo de Aves
-    autoconsumo_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(50000)])
-    autoconsumo_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(50000)])
-    autoconsumo_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(50000)])
-    autoconsumo_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000)])
-    autoconsumo_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000)])
-    autoconsumo_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000)])
+            "vendio_o_consumio_aves": ["ap_k1230"],
 
-    # Ventas de Carne / Aves faenadas
-    ventas_carne_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_carne_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_carne_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_carne_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
-    ventas_carne_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
-    ventas_carne_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
+            "autoconsumo_gallinas_ponedoras": ["ap_cons_gapo"],
+            "autoconsumo_gallinas_reproductoras": ["ap_cons_gare"],
+            "autoconsumo_pollos": ["ap_cons_polli"],
+            "autoconsumo_avestruces": ["ap_cons_avest"],
+            "autoconsumo_pavos": ["ap_cons_pavos"],
+            "autoconsumo_codornices": ["ap_cons_codor"],
 
-    # Ventas en Pie (Vivas)
-    ventas_pie_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_pie_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_pie_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_pie_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
-    ventas_pie_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
-    ventas_pie_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100000)])
+            "ventas_carne_gallinas_ponedoras": ["ap_vcar_gapo"],
+            "ventas_carne_gallinas_reproductoras": ["ap_vcar_gare"],
+            "ventas_carne_pollos": ["ap_vcar_polli"],
+            "ventas_carne_avestruces": ["ap_vcar_avest"],
+            "ventas_carne_pavos": ["ap_vcar_pavos"],
+            "ventas_carne_codornices": ["ap_vcar_codor"],
 
-    # Producción de Huevos (Generales)
-    produccion_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    autoconsumo_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    ventas_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    otros_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    meses_recoge_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)]) # Probablemente meses/días
+            "ventas_pie_gallinas_ponedoras": ["ap_vpie_gapo"],
+            "ventas_pie_gallinas_reproductoras": ["ap_vpie_gare"],
+            "ventas_pie_pollos": ["ap_vpie_polli"],
+            "ventas_pie_avestruces": ["ap_vpie_avest"],
+            "ventas_pie_pavos": ["ap_vpie_pavos"],
+            "ventas_pie_codornices": ["ap_vpie_codor"],
 
-    # Producción de Huevos de Codorniz
-    produccion_huevos_codorniz = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    autoconsumo_huevos_codorniz = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    ventas_huevos_codorniz = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
-    otros_destinos_huevos_codorniz = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3000000)])
+            "hubo_produccion_huevos_aves": ["ap_k1237"],
+            "produccion_huevos": ["ap_k1238"],
+            "autoconsumo_huevos": ["ap_k1239"],
+            "ventas_huevos": ["ap_k1240"],
+            "otros_destinos_huevos": ["ap_k1241"],
+            "meses_recoge_huevos": ["ap_mesesrecoge"],
 
-    # Enfermedades (Catálogo 1-7)
-    principal_enfermedad = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(7)])
+            "hubo_produccion_huevos_codorniz": ["ap_existe_hcodor"],
+            "produccion_huevos_codorniz": ["ap_prod_hcodor"],
+            "autoconsumo_huevos_codorniz": ["ap_cons_hcodor"],
+            "ventas_huevos_codorniz": ["ap_venta_hcodor"],
+            "otros_destinos_huevos_codorniz": ["ap_otros_hcodor"],
 
-    # Variables de Región
-    region_sierra = models.CharField(max_length=8)
-    region_costa = models.CharField(max_length=8)
-    region_amazonia = models.CharField(max_length=8)
-    zona_no_delimitada = models.CharField(max_length=8)
-    
-    # Totales (Permiten nulos/en blanco para cálculo estadístico)
-    total_nacional = models.FloatField(validators=[MinValueValidator(1), MaxValueValidator(999999.99)], null=True, blank=True)
-    total_aves = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)], null=True, blank=True)
+            "aplico_vacunacion": ["ap_vacuna_aves"],
+            "principal_enfermedad": ["ap_enfermedad_aves"],
 
-    ventas_totales_gallinas_ponedoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_totales_gallinas_reproductoras = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_totales_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_totales_avestruces = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_totales_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    ventas_totales_codornices = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
+            "region_sierra": ["ap_trs"],
+            "region_costa": ["ap_trc"],
+            "region_amazonia": ["ap_tro"],
+            "zona_no_delimitada": ["ap_znd"],
 
-    total_existencia = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(10000000)])
-    total_ventas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
-    total_autoconsumo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40000000)])
+            "total_nacional": ["ap_tn"],
+            "total_aves": ["ap_total"],
 
-    # Factor de expansión
-    factor_expansion = models.FloatField(null=True, blank=True)
+            "numero_aves_vendidas_gallinas_ponedoras": ["ap_k051231"],
+            "numero_aves_vendidas_gallinas_reproductoras": ["ap_k051232"],
+            "numero_aves_vendidas_pollos": ["ap_k051233"],
+            "numero_aves_vendidas_avestruces": ["ap_k051234"],
+            "numero_aves_vendidas_pavos": ["ap_k051235"],
+            "numero_aves_vendidas_codornices": ["ap_k051236"],
+
+            "ventas_totales_gallinas_ponedoras": ["ap_vengapo"],
+            "autoconsumo_total_gallinas_ponedoras": ["ap_autogapo"],
+
+            "ventas_totales_gallinas_reproductoras": ["ap_vengarep"],
+            "autoconsumo_total_gallinas_reproductoras": ["ap_autogarep"],
+
+            "ventas_totales_pollos": ["ap_venpoypo"],
+            "autoconsumo_total_pollos": ["ap_autopoypo"],
+
+            "ventas_totales_avestruces": ["ap_venavest"],
+            "autoconsumo_total_avestruces": ["ap_autoavest"],
+
+            "ventas_totales_pavos": ["ap_venpavos"],
+            "autoconsumo_total_pavos": ["ap_autopavos"],
+
+            "ventas_totales_codornices": ["ap_vencodorn"],
+            "autoconsumo_total_codornices": ["ap_autocodorn"],
+
+            "total_existencia": ["avesp_existencia"],
+            "total_ventas": ["avesp_ventas"],
+            "total_autoconsumo": ["avesp_autoconsumo"],
+
+            "factor_expansion": ["fact_exp_fin"],
+        }
 
 class CaracteristicaGeneral(models.Model):
     # Variables Identificadoras

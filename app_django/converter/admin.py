@@ -15,6 +15,11 @@ class ArbolDispersoAdmin(admin.ModelAdmin):
 class AveCampoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in AveCampo._meta.fields]
 
+@register(AvePlantel)
+class AvePlantelAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in AvePlantel._meta.fields]
+    
+
 @register(VentaGanadoPorcino)
 class VentaGanadoPorcinoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in VentaGanadoPorcino._meta.fields]
