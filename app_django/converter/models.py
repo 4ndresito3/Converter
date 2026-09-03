@@ -2601,7 +2601,7 @@ class UsoSuelo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Detalle de Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
-    clave_de_cultivo_campo = models.CharField(max_length=3, null=True, blank=True, verbose_name='Clave de cultivo_campo')
+    clave_de_cultivo_campo = models.CharField(max_length=250, null=True, blank=True, verbose_name='Clave de cultivo_campo')
     numero_de_terreno = models.CharField(max_length=2, null=True, blank=True, verbose_name='Número de terreno')
     
     # Superficie Específica (hectáreas)
@@ -2611,14 +2611,14 @@ class UsoSuelo(models.Model):
     )
     
     # Categoría y Tenencia
-    categoria = models.CharField(max_length=2, null=True, blank=True, verbose_name='Categoría')
-    forma_de_tenencia = models.CharField(max_length=2, null=True, blank=True, verbose_name='Forma de tenencia')
+    categoria = models.CharField(max_length=30, null=True, blank=True, verbose_name='Categoría')
+    forma_de_tenencia = models.CharField(max_length=30, null=True, blank=True, verbose_name='Forma de tenencia')
     
     # Región
-    sierra = models.CharField(max_length=8, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=8, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=8, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no Delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
     
     # Detalle de Usos del Suelo (Identificados en el metadato como Cadena)
     uso_cultivos_permanentes_hectareas = models.CharField(max_length=8, null=True, blank=True, verbose_name='Cultivos Permanentes (Ha)')
@@ -2643,6 +2643,38 @@ class UsoSuelo(models.Model):
     )
     total_nacional_cadena = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+    
+    def get_lista_alias():
+        return {
+            "numero_de_linea": ["su_numl"],
+            "clave_de_cultivo_campo": ["rc_clacul"],
+            "numero_de_terreno": ["su_numt"],
+            "superficie_hectareas": ["su_k202ha"],
+            "categoria": ["su_categoria"],
+            "forma_de_tenencia": ["su_tenencia"],
+            "sierra": ["ual_trs"],
+            "costa": ["ual_trc"],
+            "amazonia": ["ual_tro"],
+            "zona_no_delimitada": ["ual_znd"],
+            "uso_cultivos_permanentes_hectareas": ["us_k301ha"],
+            "uso_cultivos_transitorios_hectareas": ["us_k302ha"],
+            "uso_barbecho_hectareas": ["us_k303ha"],
+            "uso_descanso_hectareas": ["us_k304ha"],
+            "uso_pastos_cultivados_hectareas": ["us_k305ha"],
+            "uso_pastos_naturales_hectareas": ["us_k306ha"],
+            "uso_paramos_hectareas": ["us_k307ha"],
+            "uso_montes_y_bosques_naturales_hectareas": ["us_k308ha"],
+            "uso_bosques_artificiales_hectareas": ["us_k309ha"],
+            "uso_otros_usos_hectareas": ["us_k310ha"],
+            "uso_cultivos_transitorios_y_barbechos_hectareas": ["us_transiha"],
+            "uso_montes_y_bosques_hectareas": ["us_montesha"],
+            "superficie_total": ["supertotal"],
+            "total_nacional_cadena": ["ual_tn"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional_cadena"]
 
 class VentaGanadoOvino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)

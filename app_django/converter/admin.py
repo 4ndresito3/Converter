@@ -26,6 +26,10 @@ class CaracteristicaGeneralAdmin(admin.ModelAdmin):
 @register(CultivoPermanente)
 class CultivoPermanenteAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in CultivoPermanente._meta.fields]
+
+@register(UsoSuelo)
+class UsoSueloAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in UsoSuelo._meta.fields]
     
 @register(VentaGanadoOvino)
 class VentaGanadoOvinoAdmin(admin.ModelAdmin):
