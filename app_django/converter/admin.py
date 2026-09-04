@@ -27,6 +27,18 @@ class CaracteristicaGeneralAdmin(admin.ModelAdmin):
 class CultivoPermanenteAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in CultivoPermanente._meta.fields]
 
+@register(CultivoTransitorio)
+class CultivoTransitorioAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in CultivoTransitorio._meta.fields]
+
+@register(Empleo)
+class EmpleoAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in Empleo._meta.fields]
+
+@register(FlorPermanente)
+class FlorPermanenteAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in FlorPermanente._meta.fields]
+
 @register(UsoSuelo)
 class UsoSueloAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in UsoSuelo._meta.fields]

@@ -11,6 +11,10 @@ def csv_detection(file_name):
     year = normalized_type[3].removesuffix(".csv")
     for model in apps.get_models():
         model_type = "".join(filter(str.isupper,model.__name__))
-        if type == model_type:
+        if type == "CT" and model.__name__ == "CultivoTransitorio":
+            return model,year
+        if type == "EU" and model.__name__ == "Empleo":
+            return model,year
+        if type == model_type and model.__name__ != "ContentType" and model.__name__ != "Empleo":
             return model,year
     
