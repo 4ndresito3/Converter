@@ -15,6 +15,8 @@ def csv_detection(file_name):
             return model,year
         if type == "EU" and model.__name__ == "Empleo":
             return model,year
-        if type == model_type and model.__name__ != "ContentType" and model.__name__ != "Empleo":
+        if type == "GV" and model.__name__ == "GanadoOvino":
+            return model,year
+        if type == model_type and model.__name__ != "ContentType" and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
             return model,year
     

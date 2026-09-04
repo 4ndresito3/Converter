@@ -3309,7 +3309,7 @@ class FlorTransitoria(models.Model):
 class GanadoOvino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     superficie_hectareas = models.FloatField(
-        validators=[MinValueValidator(1.0), MaxValueValidator(99999999.99)],
+        validators=[MinValueValidator(0.01), MaxValueValidator(99999999.99)],
         verbose_name='Superficie en hectáreas'
     )
 
@@ -3328,14 +3328,30 @@ class GanadoOvino(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True)
-    costa = models.CharField(max_length=8, null=True, blank=True)
-    amazonia = models.CharField(max_length=8, null=True, blank=True)
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True)
+    sierra = models.CharField(max_length=20, null=True, blank=True)
+    costa = models.CharField(max_length=20, null=True, blank=True)
+    amazonia = models.CharField(max_length=20, null=True, blank=True)
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True)
 
     # Variables Estadísticas y Totales
     total_nacional = models.FloatField(null=True, blank=True, verbose_name='Total Nacional')
     factor_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
+    def get_lista_alias():
+        return {
+            "superficie_hectareas": ["gv_superficie_ha"],
+            "total_ganado": ["gv_k1001"],
+            "ganado_menor_6_meses": ["gv_k1002"],
+            "ganado_mayor_6_meses": ["gv_k1003"],
+            "sierra": ["gv_trs"],
+            "costa": ["gv_trc"],
+            "amazonia": ["gv_tro"],
+            "zona_no_delimitada": ["gv_znd"],
+            "total_nacional": ["gv_tn"],
+            "factor_expansion": ["fact_exp_fin"],
+        }
 
 class GanadoPorcino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
