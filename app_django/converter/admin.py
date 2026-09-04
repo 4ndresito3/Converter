@@ -39,6 +39,11 @@ class EmpleoAdmin(admin.ModelAdmin):
 class FlorPermanenteAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in FlorPermanente._meta.fields]
 
+@register(FlorTransitoria)
+class FlorTransitoriaAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in FlorTransitoria._meta.fields]
+
+
 @register(UsoSuelo)
 class UsoSueloAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in UsoSuelo._meta.fields]
