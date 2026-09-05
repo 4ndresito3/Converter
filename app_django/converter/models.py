@@ -3651,27 +3651,27 @@ class GanadoVacuno(models.Model):
     )
 
     # Sanidad y Manejo
-    vacunacion_agrocalidad = models.CharField(max_length=1, null=True, blank=True, verbose_name='Vacunación AGROCALIDAD')
+    vacunacion_agrocalidad = models.CharField(max_length=20, null=True, blank=True, verbose_name='Vacunación AGROCALIDAD')
     ganado_vacunado = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(9999)],
         verbose_name='Ganado vacunado'
     )
-    principal_enfermedad = models.CharField(max_length=1, null=True, blank=True, verbose_name='Principal enfermedad')
+    principal_enfermedad = models.CharField(max_length=40, null=True, blank=True, verbose_name='Principal enfermedad')
     ganado_enfermo = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
         verbose_name='Ganado enfermo'
     )
-    control_de_enfermedades = models.CharField(max_length=1, null=True, blank=True, verbose_name='Control de enfermedades')
-    aplico_otra_vacuna = models.CharField(max_length=1, null=True, blank=True, verbose_name='Aplicó otra vacuna')
-    entidad_que_vacuno = models.CharField(max_length=1, null=True, blank=True, verbose_name='Entidad que vacunó')
+    control_de_enfermedades = models.CharField(max_length=20, null=True, blank=True, verbose_name='Control de enfermedades')
+    aplico_otra_vacuna = models.CharField(max_length=20, null=True, blank=True, verbose_name='Aplicó otra vacuna')
+    entidad_que_vacuno = models.CharField(max_length=20, null=True, blank=True, verbose_name='Entidad que vacunó')
     
     # Servicios Veterinarios
-    servicios_veterinarios_reproduccion = models.CharField(max_length=1, null=True, blank=True)
-    servicios_veterinarios_procedimientos_quirurgicos = models.CharField(max_length=1, null=True, blank=True)
-    servicios_veterinarios_medicina_preventiva_vacunas = models.CharField(max_length=1, null=True, blank=True)
-    servicios_veterinarios_medicina_preventiva_parasitos = models.CharField(max_length=1, null=True, blank=True)
-    servicios_veterinarios_aplicacion_hormonas = models.CharField(max_length=1, null=True, blank=True)
-    servicios_veterinarios_otro_tipo = models.CharField(max_length=1, null=True, blank=True)
+    servicios_veterinarios_reproduccion = models.CharField(max_length=20, null=True, blank=True)
+    servicios_veterinarios_procedimientos_quirurgicos = models.CharField(max_length=20, null=True, blank=True)
+    servicios_veterinarios_medicina_preventiva_vacunas = models.CharField(max_length=20, null=True, blank=True)
+    servicios_veterinarios_medicina_preventiva_parasitos = models.CharField(max_length=20, null=True, blank=True)
+    servicios_veterinarios_aplicacion_hormonas = models.CharField(max_length=20, null=True, blank=True)
+    servicios_veterinarios_otro_tipo = models.CharField(max_length=20, null=True, blank=True)
     servicios_veterinarios_otro_descripcion = models.CharField(max_length=25, null=True, blank=True)
 
     # Alimentación (Porcentajes)
@@ -3697,15 +3697,15 @@ class GanadoVacuno(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(9999)],
         verbose_name='Hembras destinadas a la reproducción'
     )
-    reproduccion_de_ganado = models.CharField(max_length=1, null=True, blank=True, verbose_name='Reproducción de ganado')
-    forma_de_reproduccion_del_ganado = models.CharField(max_length=1, null=True, blank=True, verbose_name='Forma de reproducción')
+    reproduccion_de_ganado = models.CharField(max_length=20, null=True, blank=True, verbose_name='Reproducción de ganado')
+    forma_de_reproduccion_del_ganado = models.CharField(max_length=40, null=True, blank=True, verbose_name='Forma de reproducción')
     vacas_prenadas = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(9999)],
         verbose_name='Vacas preñadas'
     )
 
     # Ordeño y Producción de Leche
-    ordeno_vacas = models.CharField(max_length=1, null=True, blank=True, verbose_name='Ordeñó vacas')
+    ordeno_vacas = models.CharField(max_length=20, null=True, blank=True, verbose_name='Ordeñó vacas')
     vacas_ordenadas = models.IntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(999)],
         verbose_name='Vacas ordeñadas'
@@ -3722,16 +3722,16 @@ class GanadoVacuno(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(400)],
         verbose_name='Litros de leche ajeno'
     )
-    sistema_de_ordeno = models.CharField(max_length=1, null=True, blank=True, verbose_name='Sistema de ordeño')
+    sistema_de_ordeno = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sistema de ordeño')
     
     # Destino de la Leche
     venta_de_leche = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(40000)],
         verbose_name='Venta de leche'
     )
-    destino_centro_de_acopio = models.CharField(max_length=1, null=True, blank=True, verbose_name='Centro de acopio')
-    destino_a_la_industria = models.CharField(max_length=1, null=True, blank=True, verbose_name='A la industria')
-    destino_otro = models.CharField(max_length=1, null=True, blank=True, verbose_name='Otro')
+    destino_centro_de_acopio = models.CharField(max_length=20, null=True, blank=True, verbose_name='Centro de acopio')
+    destino_a_la_industria = models.CharField(max_length=20, null=True, blank=True, verbose_name='A la industria')
+    destino_otro = models.CharField(max_length=20, null=True, blank=True, verbose_name='Otro')
     consumo_de_leche = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(400)],
         verbose_name='Consumo de leche'
@@ -3758,10 +3758,10 @@ class GanadoVacuno(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True)
-    costa = models.CharField(max_length=8, null=True, blank=True)
-    amazonia = models.CharField(max_length=8, null=True, blank=True)
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True)
+    sierra = models.CharField(max_length=20, null=True, blank=True)
+    costa = models.CharField(max_length=20, null=True, blank=True)
+    amazonia = models.CharField(max_length=20, null=True, blank=True)
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True)
 
     # Totales y Variables Estadísticas
     total_nacional = models.CharField(max_length=8, null=True, blank=True)
@@ -3774,6 +3774,114 @@ class GanadoVacuno(models.Model):
         verbose_name='Total litros de leche'
     )
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+    
+    def get_lista_alias():
+        return {
+            "superficie_hectareas": ["gl_superficie_ha"],
+            "superficie_crianza_ganado_hectareas": ["gl_supcrianza_ha"],
+            
+            "terneros_machos_y_hembras": ["gl_ntmyh_ta"],
+            "total_machos_al_ano": ["gl_totmachos_ta"],
+            "total_terneros_al_ano": ["gl_terneros_ta"],
+            "total_toretes_al_ano": ["gl_toretes_ta"],
+            "total_toros_al_ano": ["gl_toros_ta"],
+            "total_hembras_al_ano": ["gl_tothembras_ta"],
+            "total_terneras_al_ano": ["gl_terneras_ta"],
+            "total_vaconas_al_ano": ["gl_vaconas_ta"],
+            "total_vacas_al_ano": ["gl_vacas_ta"],
+            
+            "inventario_machos_y_hembras": ["gl_k801"],
+            "inventario_total_machos": ["gl_totmachos"],
+            "inventario_terneros": ["gl_k802"],
+            "inventario_toretes": ["gl_k803"],
+            "inventario_toros": ["gl_k804"],
+            "inventario_total_hembras": ["gl_tothembras"],
+            "inventario_terneras": ["gl_k805"],
+            "inventario_vaconas": ["gl_k806"],
+            "inventario_vacas": ["gl_k807"],
+            "total_ganado": ["gl_k808"],
+            
+            "total_ganado_propio": ["gl_k809"],
+            "ganado_propio_leche": ["gl_propleche"],
+            "ganado_propio_carne": ["gl_propcarne"],
+            "ganado_propio_doble_proposito": ["gl_propdoblep"],
+            
+            "total_ganado_ajeno": ["gl_k810"],
+            "ganado_ajeno_leche": ["gl_ajenleche"],
+            "ganado_ajeno_carne": ["gl_ajencarne"],
+            "ganado_ajeno_doble_proposito": ["gl_ajendoblep"],
+            "ganado_ajeno_no_sabe": ["gl_ajennosabe"],
+            
+            "total_machos_hembras_raza": ["gl_totmh_raza"],
+            "ganado_brown_swiss": ["gl_brown_raza"],
+            "ganado_brahman": ["gl_brahman_raza"],
+            "ganado_holstein": ["gl_holstein_raza"],
+            "ganado_jersey": ["gl_jersey_raza"],
+            "ganado_girolando": ["gl_girolando_raza"],
+            "ganado_gyr": ["gl_gyr_raza"],
+            "ganado_charolains": ["gl_charolains_raza"],
+            "ganado_angus": ["gl_angus_raza"],
+            "ganado_mestizo": ["gl_mestizos_raza"],
+            "ganado_criollo": ["gl_criollos_raza"],
+            "ganado_otra_raza": ["gl_otro_raza"],
+            
+            "vacunacion_agrocalidad": ["gl_vacuna"],
+            "ganado_vacunado": ["gl_numvacunado"],
+            "principal_enfermedad": ["gl_prinenfe"],
+            "ganado_enfermo": ["gl_numenfermo"],
+            "control_de_enfermedades": ["gl_controlenf"],
+            "aplico_otra_vacuna": ["gl_aplico_otra_vacuna"],
+            "entidad_que_vacuno": ["gl_entidad_vacuno"],
+            
+            "servicios_veterinarios_reproduccion": ["gl_svreproduc"],
+            "servicios_veterinarios_procedimientos_quirurgicos": ["gl_svprocquir"],
+            "servicios_veterinarios_medicina_preventiva_vacunas": ["gl_svmedprevac"],
+            "servicios_veterinarios_medicina_preventiva_parasitos": ["gl_svmedprevparas"],
+            "servicios_veterinarios_aplicacion_hormonas": ["gl_svaplihormo"],
+            "servicios_veterinarios_otro_tipo": ["gl_svotrotipo"],
+            "servicios_veterinarios_otro_descripcion": ["gl_svotrodescr"],
+            
+            "alimentacion_pasto": ["gl_porc_pasto"],
+            "alimentacion_sobrealimento": ["gl_porc_sobrealimento"],
+            
+            "ganado_destinado_a_la_reproduccion": ["gl_numtotal_repro"],
+            "machos_destinados_a_la_reproduccion": ["gl_nummachos_reprod"],
+            "hembras_destinadas_a_la_reproduccion": ["gl_numhembras_reprod"],
+            "reproduccion_de_ganado": ["gl_reprod_ganado"],
+            "forma_de_reproduccion_del_ganado": ["gl_formas_repro"],
+            "vacas_prenadas": ["gl_numprenadas"],
+            
+            "ordeno_vacas": ["gl_k811"],
+            "vacas_ordenadas": ["gl_k812"],
+            "vacas_ajenas_ordenadas": ["gl_vacajeord"],
+            "litros_de_leche_propio": ["gl_k813"],
+            "litros_de_leche_ajeno": ["gl_litlecvacaje"],
+            "sistema_de_ordeno": ["gl_sistema_ordenio"],
+            
+            "venta_de_leche": ["gl_k814"],
+            "destino_centro_de_acopio": ["GL_DESCENACOP"],
+            "destino_a_la_industria": ["GL_DESINDUS"],
+            "destino_otro": ["GL_DESOTRO"],
+            "consumo_de_leche": ["gl_k815"],
+            "alimentacion_al_balde": ["gl_k816"],
+            "procesada_en_los_terrenos": ["gl_k817"],
+            "perdida_o_desperdicio_de_leche": ["gl_perdidespe"],
+            "destinada_a_otros_fines": ["gl_k818"],
+            "venta_de_litro_de_leche": ["gl_litlecven"],
+            
+            "sierra": ["gl_trs"],
+            "costa": ["gl_trc"],
+            "amazonia": ["gl_tro"],
+            "zona_no_delimitada": ["gl_znd"],
+            
+            "total_nacional": ["gl_tn"],
+            "total_vacas_ordenadas": ["vacas_ordenadas"],
+            "total_litros_de_leche": ["litros_ordeñados"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
 
 class MovimientoGanado(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)

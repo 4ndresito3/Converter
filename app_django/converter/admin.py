@@ -47,6 +47,10 @@ class FlorTransitoriaAdmin(admin.ModelAdmin):
 class GanadoOvinoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in GanadoOvino._meta.fields]
 
+@register(GanadoVacuno)
+class GanadoVacunoAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in GanadoVacuno._meta.fields]
+
 @register(MovimientoGanado)
 class MovimientoGanadoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in MovimientoGanado._meta.fields]
