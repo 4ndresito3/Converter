@@ -3867,15 +3867,33 @@ class OtraEspecie(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=8, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=8, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no delimitada')
 
     # Totales y Variables Estadísticas
     total_nacional = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
+    def get_lista_alias():
+        return {
+            "superficie_hectareas": ["oe_superficie_ha"],
+            "ganado_asnal": ["oe_k1101"],
+            "ganado_caballar": ["oe_k1102"],
+            "ganado_mular": ["oe_k1103"],
+            "ganado_caprino": ["oe_k1104"],
+            "sierra": ["oe_trs"],
+            "costa": ["oe_trc"],
+            "amazonia": ["oe_tro"],
+            "zona_no_delimitada": ["oe_znd"],
+            "total_nacional": ["oe_tn"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
+    
 class PastoCultivado(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Detalles del Terreno y Cultivo
