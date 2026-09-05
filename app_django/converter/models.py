@@ -3420,7 +3420,7 @@ class GanadoPorcino(models.Model):
         verbose_name='Hembras reproductoras'
     )
     forma_de_reproduccion = models.CharField(
-        max_length=1, null=True, blank=True, verbose_name='Forma de reproducción'
+        max_length=40, null=True, blank=True, verbose_name='Forma de reproducción'
     )
 
     # Alimentación (Porcentajes)
@@ -3439,16 +3439,16 @@ class GanadoPorcino(models.Model):
 
     # Sanidad y Manejo
     aplico_vacuna = models.CharField(
-        max_length=1, null=True, blank=True, verbose_name='Aplicó vacuna'
+        max_length=20, null=True, blank=True, verbose_name='Aplicó vacuna'
     )
     entidad_que_vacuno = models.CharField(
-        max_length=1, null=True, blank=True, verbose_name='Entidad que vacunó'
+        max_length=20, null=True, blank=True, verbose_name='Entidad que vacunó'
     )
     es_plantel_porcino = models.CharField(
-        max_length=1, null=True, blank=True, verbose_name='Es plantel'
+        max_length=20, null=True, blank=True, verbose_name='Es plantel'
     )
     control_de_enfermedades = models.CharField(
-        max_length=1, null=True, blank=True, verbose_name='Control de enfermedades'
+        max_length=20, null=True, blank=True, verbose_name='Control de enfermedades'
     )
 
     # Ventas
@@ -3458,10 +3458,10 @@ class GanadoPorcino(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True)
-    costa = models.CharField(max_length=8, null=True, blank=True)
-    amazonia = models.CharField(max_length=8, null=True, blank=True)
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True)
+    sierra = models.CharField(max_length=20, null=True, blank=True)
+    costa = models.CharField(max_length=20, null=True, blank=True)
+    amazonia = models.CharField(max_length=20, null=True, blank=True)
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True)
 
     # Variables Estadísticas
     total_nacional = models.CharField(
@@ -3469,6 +3469,60 @@ class GanadoPorcino(models.Model):
     )
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
 
+    def get_lista_alias():
+        return {
+            "superficie_hectareas": ["gp_superficie_ha"],
+            
+            # Resumen Anual Ganado (Totales Anuales)
+            "total_anual_ganado": ["gp_totanio_ntp"],
+            "total_anual_ganado_menor_2_meses": ["gp_totanio_men2m"],
+            "total_anual_ganado_mayor_2_meses": ["gp_totanio_mas2m"],
+            
+            # Inventario Actual
+            "total_ganado_actual": ["gp_k901"],
+            "ganado_menor_2_meses": ["gp_k902"],
+            "ganado_mayor_2_meses": ["gp_k903"],
+            
+            # Detalle por Raza
+            "total_ganado_por_raza": ["gp_total_por_raza"],
+            "ganado_de_raza_pura": ["gp_deraza"],
+            "ganado_mestizo": ["gp_mestizo"],
+            "ganado_criollo": ["gp_criollo"],
+            
+            # Reproducción
+            "total_ganado_destinado_reproduccion": ["gp_k907"],
+            "machos_reproductores": ["gp_k904"],
+            "hembras_reproductoras": ["gp_k905"],
+            "forma_de_reproduccion": ["gp_forma_repro"],
+            
+            # Alimentación (Porcentajes)
+            "porcentaje_alimento_comun": ["gp_porc_alimento"],
+            "porcentaje_sobrealimentacion": ["gp_porc_sobrealimentacion"],
+            "porcentaje_desechos": ["gp_porc_desechos"],
+            
+            # Sanidad y Manejo
+            "aplico_vacuna": ["gp_aplico_vacuna"],
+            "entidad_que_vacuno": ["gp_entidad_vacuno"],
+            "es_plantel_porcino": ["gp_plantporci"],
+            "control_de_enfermedades": ["gp_controlenf"],
+            
+            # Ventas
+            "total_ganado_vendido": ["gp_k910"],
+            
+            # Clasificación por Región
+            "sierra": ["gp_trs"],
+            "costa": ["gp_trc"],
+            "amazonia": ["gp_tro"],
+            "zona_no_delimitada": ["gp_znd"],
+            
+            # Variables Estadísticas
+            "total_nacional": ["gp_tn"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
+    
 class GanadoVacuno(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Superficie
