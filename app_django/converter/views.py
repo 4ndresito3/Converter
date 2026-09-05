@@ -1,8 +1,6 @@
 from django.shortcuts import render
 from django.http import HttpResponse
-import pandas as pd
-from .models import *
-from .functions import *
+from .functions import csv_detection, cargar_csv
 
 # Create your views here.
 def API_cargar_csv(request):

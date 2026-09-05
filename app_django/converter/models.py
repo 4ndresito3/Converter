@@ -1,231 +1,5 @@
-from django.db import models, transaction
+from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
-from .functions import loggear
-import pandas as pd
-
-def parsear_csv(file_csv):
-    import pandas as pd
-    data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
-    return data_frame
-
-def crear_mapa_alias(modelo):
-    mapa = {}
-
-    for campo_modelo, alias in modelo.get_lista_alias().items():
-        for nombre in alias:
-
-            if nombre in mapa:
-                loggear("ERROR",f"Campo repetido: {nombre} en {str(modelo)}")
-
-            mapa[nombre] = campo_modelo
-
-    return mapa
-
-def normalizar_dataframe(dataframe,mapa_alias):
-    dataframe = dataframe.copy()
-
-    columnas_renombradas = {
-        columna: mapa_alias[columna]
-        for columna in dataframe.columns
-        if columna in mapa_alias
-    }
-
-    return dataframe.rename(columns=columnas_renombradas)
-
-def obtener_campos_importables(modelo):
-    return {
-        campo.name
-        for campo in modelo._meta.concrete_fields
-        if not campo.primary_key
-        and campo.name != "identificador"
-    }
-
-def convertir_booleano_encuesta(valor):
-    if valor is None or pd.isna(valor):
-        return None
-
-    if isinstance(valor, bool):
-        return valor
-
-    valor = str(valor).strip()
-
-    if valor in {"1", "1.0"}:
-        return True
-
-    if valor in {"SI","SÍ","si","sí"}:
-        return True
-
-    if valor in {"2", "2.0"}:
-        return False
-
-    if valor in {"NO","no","No"}:
-        return False
-    
-    # Por ejemplo, los valores vacíos convertidos previamente a 0
-    if valor in {"", "0", "0.0"}:
-        return None
-
-    raise ValueError(
-        f"Valor booleano de encuesta no válido: {valor}"
-    )
-
-def crear_identificadores_en_lote(codigos):
-    # Identificadores que ya existen
-    identificadores = Identificador.objects.in_bulk(
-        codigos,
-        field_name="codigo",
-    )
-
-    codigos_faltantes = set(codigos) - identificadores.keys()
-
-    if not codigos_faltantes:
-        return identificadores
-
-    # Cargamos las tablas auxiliares una sola vez
-    cantones = {
-        (canton.provincia, canton.codigo): canton
-        for canton in Canton.objects.all()
-    }
-
-    estratos = {
-        estrato.codigo: estrato
-        for estrato in Estrato.objects.all()
-    }
-
-    segmentos = {
-        (segmento.estrato_id, segmento.codigo): segmento
-        for segmento in Segmento.objects.all()
-    }
-
-    parroquias = {
-        (parroquia.canton_id, parroquia.codigo): parroquia
-        for parroquia in Parroquia.objects.all()
-    }
-
-    nuevos_identificadores = []
-
-    for codigo in codigos_faltantes:
-        provincia_codigo = codigo[:2]
-
-        provincia = (
-            provincia_codigo
-            if provincia_codigo in Provincias.values
-            else Provincias.ZONAS_NO_DELIMITADAS
-        )
-
-        codigo_canton = codigo[2:4]
-        codigo_parroquia = codigo[4:6]
-        codigo_estrato = codigo[6:8]
-        codigo_segmento = codigo[8:13]
-        numero_cuestionario = codigo[13:]
-
-        # Cantón
-        clave_canton = (provincia, codigo_canton)
-        canton = cantones.get(clave_canton)
-
-        if canton is None:
-            canton = Canton.objects.create(
-                codigo=codigo_canton,
-                provincia=provincia,
-            )
-            cantones[clave_canton] = canton
-
-        # Estrato
-        estrato = estratos.get(codigo_estrato)
-
-        if estrato is None:
-            estrato = Estrato.objects.create(
-                codigo=codigo_estrato,
-                descripcion="",
-            )
-            estratos[codigo_estrato] = estrato
-
-        # Segmento
-        clave_segmento = (estrato.pk, codigo_segmento)
-        segmento = segmentos.get(clave_segmento)
-
-        if segmento is None:
-            segmento = Segmento.objects.create(
-                codigo=codigo_segmento,
-                estrato=estrato,
-            )
-            segmentos[clave_segmento] = segmento
-
-        # Parroquia
-        clave_parroquia = (canton.pk, codigo_parroquia)
-        parroquia = parroquias.get(clave_parroquia)
-
-        if parroquia is None:
-            parroquia = Parroquia.objects.create(
-                codigo=codigo_parroquia,
-                canton=canton,
-            )
-            parroquias[clave_parroquia] = parroquia
-
-        identificador = Identificador(
-            codigo=codigo,
-            provincia=provincia,
-            canton=canton,
-            parroquia=parroquia,
-            estrato=estrato,
-            segmento=segmento,
-            n_cuestionario=numero_cuestionario,
-        )
-
-        nuevos_identificadores.append(identificador)
-
-    Identificador.objects.bulk_create(
-        nuevos_identificadores,
-        batch_size=2000,
-    )
-
-    identificadores.update({
-        identificador.codigo: identificador
-        for identificador in nuevos_identificadores
-    })
-
-    return identificadores
-
-def cargar_csv(file_csv,modelo):
-    data_frame = parsear_csv(file_csv)
-    data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
-    campos_modelo = obtener_campos_importables(modelo)
-    campos_disponibles = campos_modelo.intersection(data_frame.columns)
-
-    lineas = data_frame.to_dict(orient="records")
-    tamano_bulk = int(min(len(lineas)*0.1,2000))
-    codigos = {
-        str(linea["Identificador"]).strip()
-        for linea in lineas
-    }
-    with transaction.atomic():
-        identificadores = crear_identificadores_en_lote(codigos)
-        modelos_crear = []
-        campos_booleanos = {
-            campo.name
-            for campo in modelo._meta.concrete_fields
-            if isinstance(campo, models.BooleanField)
-        }
-        for linea in lineas:
-            codigo = str(linea["Identificador"]).strip()
-            datos_modelo = {
-                campo: (
-                    0
-                    if campo in modelo.get_atributos_incoherentes()
-                    else convertir_booleano_encuesta(linea[campo])
-                    if campo in campos_booleanos
-                    else linea[campo]
-                )
-                for campo in campos_disponibles
-            }
-
-            modelos_crear.append(
-                modelo(
-                    identificador=identificadores[codigo],
-                    **datos_modelo,
-                )
-            )
-        modelo.objects.bulk_create(modelos_crear, batch_size=tamano_bulk)
 
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
@@ -288,7 +62,6 @@ class Identificador(models.Model):
     estrato = models.ForeignKey(Estrato, on_delete = models.DO_NOTHING)
     segmento = models.ForeignKey(Segmento, on_delete = models.DO_NOTHING)
     n_cuestionario = models.CharField(max_length=4)
-    
 
 class ArbolDisperso(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
@@ -335,7 +108,6 @@ class ArbolDisperso(models.Model):
             "total_nacional": ["ad_tn"],
             "factor_expansion": ["fact_exp_fin"],
         }
-    
 
 class AveCampo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
@@ -437,8 +209,7 @@ class AveCampo(models.Model):
             "total_autoconsumo_aves": ["aves_autoconsumo"],
             "factor_expansion": ["fact_exp_fin"]
         }
-
-    
+   
 class AvePlantel(models.Model):
     # Posición 1: Identificador
     identificador = models.ForeignKey(
