@@ -18,6 +18,8 @@ def csv_detection(file_name):
             return model,year
         if type == "GV" and model.__name__ == "GanadoOvino":
             return model,year
+        if type == "VM" and model.__name__ == "MovimientoGanado":
+            return model,year
         if type == "SU" and model.__name__ == "UsoSuelo":
             return model, year
         if type == "VGL" and model.__name__ == "VentaGanadoVacuno":

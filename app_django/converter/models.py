@@ -3808,10 +3808,10 @@ class MovimientoGanado(models.Model):
     )
 
     # Clasificación por Región
-    sierra = models.CharField(max_length=8, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=8, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=8, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no Delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
     
     # Totales y Estadísticas Agregadas
     total_nacional = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
@@ -3835,6 +3835,30 @@ class MovimientoGanado(models.Model):
     
     # Variable Estadística
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+    
+    def get_lista_alias():
+        return {
+            "machos_y_hembras": ["vm_k821"],
+            "terneros": ["vm_k822"],
+            "toretes": ["vm_k823"],
+            "toros": ["vm_k824"],
+            "terneras": ["vm_k825"],
+            "vaconas": ["vm_k826"],
+            "vacas": ["vm_k827"],
+            "sierra": ["vm_trs"],
+            "costa": ["vm_trc"],
+            "amazonia": ["vm_tro"],
+            "zona_no_delimitada": ["vm_znd"],
+            "total_nacional": ["vm_tn"],
+            "total_nacidos_vivos": ["va_nacidos"],
+            "subtotal_machos": ["vm_subtmachos"],
+            "subtotal_hembras": ["vm_subthembras"],
+            "total_de_machos_y_hembras": ["TOTAL"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional"]
 
 class OtraEspecie(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
