@@ -2575,7 +2575,6 @@ class Empleo(models.Model):
             ],
         }
 
-
 class FlorPermanente(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Información Básica de la Flor / Cultivo
@@ -3881,7 +3880,7 @@ class PastoCultivado(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
     # Detalles del Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
-    clave_de_cultivo_campo = models.CharField(max_length=3, null=True, blank=True, verbose_name='Clave de cultivo_campo')
+    clave_de_cultivo_campo = models.CharField(max_length=30, null=True, blank=True, verbose_name='Clave de cultivo_campo')
     numero_de_terreno = models.CharField(max_length=2, null=True, blank=True, verbose_name='Número de terreno')
     condicion_de_cultivo_campo = models.CharField(max_length=1, null=True, blank=True, verbose_name='Condición de cultivo_campo')
     
@@ -3892,14 +3891,14 @@ class PastoCultivado(models.Model):
     )
 
     # Drenaje
-    sistema_de_drenaje = models.CharField(max_length=1, null=True, blank=True, verbose_name='Sistema de drenaje')
+    sistema_de_drenaje = models.CharField(max_length=30, null=True, blank=True, verbose_name='Sistema de drenaje')
     porcentaje_cubre_sistema_drenaje = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(100)],
         verbose_name='Porcentaje que cubre el sistema de drenaje'
     )
 
     # Riego
-    uso_de_riego = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de riego')
+    uso_de_riego = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de riego')
     superficie_regada_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
         verbose_name='Superficie regada (hectáreas)'
@@ -3930,94 +3929,94 @@ class PastoCultivado(models.Model):
     )
 
     # Uso de Fertilizantes
-    uso_de_fertilizantes = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de fertilizantes')
-    uso_de_fertilizantes_organicos = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de fertilizantes orgánicos')
+    uso_de_fertilizantes = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de fertilizantes')
+    uso_de_fertilizantes_organicos = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de fertilizantes orgánicos')
     
     # Orgánicos
     cantidad_de_fertilizante_organico_estiercoles = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999.99)],
         verbose_name='Cantidad de fertilizante orgánico - estiércoles'
     )
-    unidad_de_medida_estiercoles = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida estiércoles')
+    unidad_de_medida_estiercoles = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida estiércoles')
     
     cantidad_de_fertilizante_organico_fermentados = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
         verbose_name='Cantidad de fertilizante orgánico - fermentados'
     )
-    unidad_de_medida_fermentados = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida fermentados')
+    unidad_de_medida_fermentados = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida fermentados')
     
     cantidad_de_fertilizante_organico_liquidos = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999.99)],
         verbose_name='Cantidad de fertilizante orgánico - líquidos'
     )
-    unidad_de_medida_liquidos = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida líquidos')
+    unidad_de_medida_liquidos = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida líquidos')
     
     # Químicos
-    uso_de_fertilizantes_quimicos = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de fertilizantes químicos')
+    uso_de_fertilizantes_quimicos = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de fertilizantes químicos')
     
     cantidad_de_fertilizante_quimicos_npk = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
         verbose_name='Cantidad de fertilizante químico - NPK'
     )
-    unidad_de_medida_quimicos_npk = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida NPK')
+    unidad_de_medida_quimicos_npk = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida NPK')
     
     cantidad_de_fertilizante_quimicos_nitrogenado = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
         verbose_name='Cantidad de fertilizante químico - Nitrogenado'
     )
-    unidad_de_medida_quimicos_nitrogenado = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida Nitrogenado')
+    unidad_de_medida_quimicos_nitrogenado = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida Nitrogenado')
     
     cantidad_de_fertilizante_quimicos_fosfatado = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
         verbose_name='Cantidad de fertilizante químico - Fosfatado'
     )
-    unidad_de_medida_quimicos_fosfatado = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida Fosfatado')
+    unidad_de_medida_quimicos_fosfatado = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida Fosfatado')
     
     cantidad_de_fertilizante_quimicos_potasico = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
         verbose_name='Cantidad de fertilizante químico - Potásico'
     )
-    unidad_de_medida_quimicos_potasico = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida Potásico')
+    unidad_de_medida_quimicos_potasico = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida Potásico')
 
     # Plaguicidas
-    uso_de_plaguicidas = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de plaguicidas')
-    uso_de_plaguicidas_organicos = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de plaguicidas orgánicos')
+    uso_de_plaguicidas = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de plaguicidas')
+    uso_de_plaguicidas_organicos = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de plaguicidas orgánicos')
     
     cantidad_de_plaguicida_organico = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
         verbose_name='Cantidad de plaguicida orgánico'
     )
-    unidad_de_medida_plaguicida_organico = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida plaguicida orgánico')
+    unidad_de_medida_plaguicida_organico = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida plaguicida orgánico')
     
-    uso_de_plaguicidas_quimicos = models.CharField(max_length=1, null=True, blank=True, verbose_name='Uso de plaguicidas químicos')
+    uso_de_plaguicidas_quimicos = models.CharField(max_length=30, null=True, blank=True, verbose_name='Uso de plaguicidas químicos')
     
     cantidad_de_plaguicida_quimico_herbicida = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999.99)],
         verbose_name='Cantidad de plaguicida químico - herbicida'
     )
-    unidad_de_medida_quimico_herbicida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida herbicida')
-    color_de_etiqueta_herbicida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Color etiqueta herbicida')
+    unidad_de_medida_quimico_herbicida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida herbicida')
+    color_de_etiqueta_herbicida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Color etiqueta herbicida')
 
     cantidad_de_plaguicida_quimico_insecticida = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999.99)],
         verbose_name='Cantidad de plaguicida químico - insecticida'
     )
-    unidad_de_medida_quimico_insecticida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida insecticida')
-    color_de_etiqueta_insecticida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Color etiqueta insecticida')
+    unidad_de_medida_quimico_insecticida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida insecticida')
+    color_de_etiqueta_insecticida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Color etiqueta insecticida')
 
     cantidad_de_plaguicida_quimico_fungicida = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
         verbose_name='Cantidad de plaguicida químico - fungicida'
     )
-    unidad_de_medida_quimico_fungicida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida fungicida')
-    color_de_etiqueta_fungicida = models.CharField(max_length=1, null=True, blank=True, verbose_name='Color etiqueta fungicida')
+    unidad_de_medida_quimico_fungicida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida fungicida')
+    color_de_etiqueta_fungicida = models.CharField(max_length=30, null=True, blank=True, verbose_name='Color etiqueta fungicida')
 
     cantidad_de_plaguicida_quimico_otros = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99.99)],
         verbose_name='Cantidad de plaguicida químico - otros'
     )
-    unidad_de_medida_quimico_otros = models.CharField(max_length=1, null=True, blank=True, verbose_name='Unidad de medida otros')
-    color_de_etiqueta_otros = models.CharField(max_length=1, null=True, blank=True, verbose_name='Color etiqueta otros')
+    unidad_de_medida_quimico_otros = models.CharField(max_length=30, null=True, blank=True, verbose_name='Unidad de medida otros')
+    color_de_etiqueta_otros = models.CharField(max_length=30, null=True, blank=True, verbose_name='Color etiqueta otros')
 
     # Trabajadores
     trabajadores_ocasionales_contratados = models.IntegerField(
@@ -4031,10 +4030,10 @@ class PastoCultivado(models.Model):
 
     # Clasificación por Región y Cultivos
     clave_de_cultivo_publicacion = models.CharField(max_length=8, null=True, blank=True, verbose_name='Clave de cultivo (publicación)')
-    sierra = models.CharField(max_length=8, null=True, blank=True)
-    costa = models.CharField(max_length=8, null=True, blank=True)
-    amazonia = models.CharField(max_length=8, null=True, blank=True)
-    zona_no_delimitada = models.CharField(max_length=8, null=True, blank=True, verbose_name='Zona no Delimitada')
+    sierra = models.CharField(max_length=20, null=True, blank=True)
+    costa = models.CharField(max_length=20, null=True, blank=True)
+    amazonia = models.CharField(max_length=20, null=True, blank=True)
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
     
     codigo_pasto_brachiaria = models.CharField(max_length=8, null=True, blank=True, verbose_name='Código de pasto - Brachiaria')
     codigo_pasto_gramalote = models.CharField(max_length=8, null=True, blank=True, verbose_name='Código de pasto - Gramalote')
@@ -4050,6 +4049,100 @@ class PastoCultivado(models.Model):
         null=True, blank=True, verbose_name='Total Nacional'
     )
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
+    
+    def get_lista_alias():
+        return {
+            "numero_de_linea": ["cp_numl"],
+            "clave_de_cultivo_campo": ["rc_clacul"],
+            "numero_de_terreno": ["cp_numt"],
+            "condicion_de_cultivo_campo": ["cp_k404"],
+            "superficie_plantada_hectareas": ["cp_k409ha"],
+            
+            "sistema_de_drenaje": ["cp_sdrenaje"],
+            "porcentaje_cubre_sistema_drenaje": ["cp_psdrenaje"],
+            
+            "uso_de_riego": ["cp_riego"],
+            "superficie_regada_hectareas": ["cp_superf_regada_ha"],
+            "riego_surcos_porcentaje": ["cp_porc_surc"],
+            "riego_aspersion_porcentaje": ["cp_porc_aspe"],
+            "riego_microaspersion_porcentaje": ["cp_porc_micr"],
+            "riego_goteo_porcentaje": ["cp_porc_gote"],
+            "riego_nebulizacion_porcentaje": ["cp_porc_nebu"],
+            "riego_otro_porcentaje": ["cp_porc_otro"],
+            
+            "uso_de_fertilizantes": ["cp_aferti"],
+            "uso_de_fertilizantes_organicos": ["cp_forg"],
+            
+            "cantidad_de_fertilizante_organico_estiercoles": ["cp_cant1_fo"],
+            "unidad_de_medida_estiercoles": ["cp_umed1_fo"],
+            
+            "cantidad_de_fertilizante_organico_fermentados": ["cp_cant2_fo"],
+            "unidad_de_medida_fermentados": ["cp_umed2_fo"],
+            
+            "cantidad_de_fertilizante_organico_liquidos": ["cp_cant3_fo"],
+            "unidad_de_medida_liquidos": ["cp_umed3_fo"],
+            
+            "uso_de_fertilizantes_quimicos": ["cp_fqui"],
+            
+            "cantidad_de_fertilizante_quimicos_npk": ["cp_cantidad_npk_fq"],
+            "unidad_de_medida_quimicos_npk": ["cp_umed_npk_fq"],
+            
+            "cantidad_de_fertilizante_quimicos_nitrogenado": ["cp_cantidad_nit_fq"],
+            "unidad_de_medida_quimicos_nitrogenado": ["cp_umed_nit_fq"],
+            
+            "cantidad_de_fertilizante_quimicos_fosfatado": ["cp_cantidad_fq"],
+            "unidad_de_medida_quimicos_fosfatado": ["cp_umed_fq"],
+            
+            "cantidad_de_fertilizante_quimicos_potasico": ["cp_cantidad_pot_fq"],
+            "unidad_de_medida_quimicos_potasico": ["cp_umed_pot_fq"],
+            
+            "uso_de_plaguicidas": ["cp_apliplagui"],
+            "uso_de_plaguicidas_organicos": ["cp_porg"],
+            
+            "cantidad_de_plaguicida_organico": ["cp_cantidad_po"],
+            "unidad_de_medida_plaguicida_organico": ["cp_umed_po"],
+            
+            "uso_de_plaguicidas_quimicos": ["cp_pqui"],
+            
+            "cantidad_de_plaguicida_quimico_herbicida": ["cp_cantidad_her_pq"],
+            "unidad_de_medida_quimico_herbicida": ["cp_umed_her_pq"],
+            "color_de_etiqueta_herbicida": ["cp_color_her_pq"],
+            
+            "cantidad_de_plaguicida_quimico_insecticida": ["cp_cantidad_ins_pq"],
+            "unidad_de_medida_quimico_insecticida": ["cp_umed_ins_pq"],
+            "color_de_etiqueta_insecticida": ["cp_color_ins_pq"],
+            
+            "cantidad_de_plaguicida_quimico_fungicida": ["cp_cantidad_fun_pq"],
+            "unidad_de_medida_quimico_fungicida": ["cp_umed_fun_pq"],
+            "color_de_etiqueta_fungicida": ["cp_color_fun_pq"],
+            
+            "cantidad_de_plaguicida_quimico_otros": ["cp_cantidad_pq"],
+            "unidad_de_medida_quimico_otros": ["cp_umed_pq"],
+            "color_de_etiqueta_otros": ["cp_color_pq"],
+            
+            "trabajadores_ocasionales_contratados": ["cp_trabocacont"],
+            "trabajadores_familiares": ["cp_trabfami"],
+            
+            "clave_de_cultivo_publicacion": ["pc_nclavr"],
+            "sierra": ["pc_trs"],
+            "costa": ["pc_trc"],
+            "amazonia": ["pc_tro"],
+            "zona_no_delimitada": ["pc_znd"],
+            
+            "codigo_pasto_brachiaria": ["Brachiaria"],
+            "codigo_pasto_gramalote": ["Gramalote"],
+            "codigo_pasto_miel": ["Pasto_miel"],
+            "codigo_pasto_saboya": ["Saboya"],
+            "codigo_pasto_otros": ["Otros_pastos"],
+            "codigo_pasto_mixto": ["Pasto_mixto"],
+            
+            "total_nacional_cadena": ["pc_tn"],
+            "total_nacional_numerico": ["Total"],
+            "factor_de_expansion": ["fact_exp_fin"],
+        }
+    
+    def get_atributos_incoherentes():
+        return ["total_nacional_cadena"]
 
 class UsoSuelo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
