@@ -9,14 +9,19 @@ def csv_detection(file_name):
     normalized_type = file_name.split("_")
     type = normalized_type[1][:-3].upper()
     year = normalized_type[3].removesuffix(".csv")
-    for model in apps.get_models():
+    for model in apps.get_app_config('converter').get_models():
         model_type = "".join(filter(str.isupper,model.__name__))
+        
         if type == "CT" and model.__name__ == "CultivoTransitorio":
             return model,year
         if type == "EU" and model.__name__ == "Empleo":
             return model,year
         if type == "GV" and model.__name__ == "GanadoOvino":
             return model,year
-        if type == model_type and model.__name__ != "ContentType" and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
+        if type == "SU" and model.__name__ == "UsoSuelo":
+            return model, year
+        if type == "VGL" and model.__name__ == "VentaGanadoVacuno":
+            return model, year
+        if type == model_type and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
             return model,year
     
