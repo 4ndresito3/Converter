@@ -8,7 +8,7 @@ def loggear(tipo, mensaje):
 def csv_detection(file_name):
     normalized_type = file_name.split("_")
     type = normalized_type[1][:-3].upper()
-    year = normalized_type[3].removesuffix(".csv")
+    year = int(normalized_type[-1].removesuffix(".csv"))
     for model in apps.get_app_config('converter').get_models():
         model_type = "".join(filter(str.isupper,model.__name__))
         
