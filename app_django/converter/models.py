@@ -113,6 +113,7 @@ class ArbolDisperso(models.Model):
 
 class AveCampo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     
     # Existencia de Aves de Campo
     existencia_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
@@ -219,6 +220,7 @@ class AvePlantel(models.Model):
         null=False,
         on_delete=models.DO_NOTHING,
     )
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
 
     # Posición 6: Actividad
     actividad_plantel = models.CharField(
@@ -767,6 +769,7 @@ class AvePlantel(models.Model):
 class CaracteristicaGeneral(models.Model):
     # Variables Identificadoras
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
 
     # Características del Productor / UPA (Rango 1 a 2 convertido a Boolean)
     vive_en_el_predio_la_persona_productora = models.BooleanField(
@@ -908,6 +911,7 @@ class CaracteristicaGeneral(models.Model):
 
 class CultivoPermanente(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     
     # Información Básica del Cultivo
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(25)])
@@ -1201,6 +1205,7 @@ class CultivoPermanente(models.Model):
 
 class CultivoTransitorio(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
 
 # Datos generales del cultivo
     numero_de_linea = models.IntegerField(
@@ -2206,6 +2211,7 @@ class CultivoTransitorio(models.Model):
 
 class Empleo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
@@ -2350,6 +2356,7 @@ class Empleo(models.Model):
 
 class FlorPermanente(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Información Básica de la Flor / Cultivo
     numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(9)])
     clave_de_cultivo_campo = models.CharField(max_length=30, null=True, blank=True)
@@ -2539,6 +2546,7 @@ class FlorPermanente(models.Model):
 
 class FlorTransitoria(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Datos generales del cultivo / flor
     numero_de_linea = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(99)],
@@ -3080,6 +3088,7 @@ class FlorTransitoria(models.Model):
 
 class GanadoOvino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999999.99)],
         verbose_name='Superficie en hectáreas'
@@ -3127,6 +3136,7 @@ class GanadoOvino(models.Model):
 
 class GanadoPorcino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
@@ -3298,6 +3308,7 @@ class GanadoPorcino(models.Model):
     
 class GanadoVacuno(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(99999.99)],
@@ -3712,6 +3723,7 @@ class GanadoVacuno(models.Model):
 
 class MovimientoGanado(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Movimiento por Tipo (Inventario/Altas/Bajas dependiendo del tipo de movimiento que defina la línea)
     machos_y_hembras = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(1000)],
@@ -3797,6 +3809,7 @@ class MovimientoGanado(models.Model):
 
 class OtraEspecie(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Superficie
     superficie_hectareas = models.FloatField(
         validators=[MinValueValidator(1.0), MaxValueValidator(99999.99)],
@@ -3855,6 +3868,7 @@ class OtraEspecie(models.Model):
     
 class PastoCultivado(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Detalles del Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
     clave_de_cultivo_campo = models.CharField(max_length=30, null=True, blank=True, verbose_name='Clave de cultivo_campo')
@@ -4123,6 +4137,7 @@ class PastoCultivado(models.Model):
 
 class UsoSuelo(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Detalle de Terreno y Cultivo
     numero_de_linea = models.CharField(max_length=2, null=True, blank=True, verbose_name='Línea')
     clave_de_cultivo_campo = models.CharField(max_length=250, null=True, blank=True, verbose_name='Clave de cultivo_campo')
@@ -4202,6 +4217,7 @@ class UsoSuelo(models.Model):
 
 class VentaGanadoOvino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Ventas Detalladas
     machos_menores_6_meses = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(99)],
@@ -4270,6 +4286,7 @@ class VentaGanadoOvino(models.Model):
     
 class VentaGanadoPorcino(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Ventas Detalladas
     ventas_machos_menores_2_meses = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(99)],
@@ -4341,6 +4358,7 @@ class VentaGanadoPorcino(models.Model):
 
 class VentaGanadoVacuno(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     # Ventas Detalladas - Machos
     ventas_terneros = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
