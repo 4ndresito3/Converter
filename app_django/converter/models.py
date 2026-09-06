@@ -65,6 +65,8 @@ class Identificador(models.Model):
 
 class ArbolDisperso(models.Model):
     identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
+    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
+
     numero_terreno = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(150)], null = True)
     numero_linea = models.IntegerField(validators = [MinValueValidator(1), MaxValueValidator(15)], null = True)
     clave_cultivo = models.CharField(max_length = 100, null = True)
