@@ -106,7 +106,7 @@ class ArbolDisperso(models.Model):
             "autoconsumo": ["ad_autoconsumo"],
             "clave_cultivo_publicacion": ["ad_clavecu"],
             "produccion_tm": ["ad_prod"],
-            "ventas_totales": ["ventas"],
+            "ventas_totales": ["ventas","ad_vent"],
             "total_nacional": ["ad_tn"],
             "factor_expansion": ["fact_exp_fin"],
         }
