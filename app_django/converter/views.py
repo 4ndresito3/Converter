@@ -5,8 +5,8 @@ from .functions import csv_detection, cargar_csv
 # Create your views here.
 def API_cargar_csv(request):
     file_csv = request.FILES.get('file')
-    modelo,_ = csv_detection(file_csv.name)
-    cargar_csv(file_csv,modelo)
+    modelo,year = csv_detection(file_csv.name)
+    cargar_csv(file_csv,modelo,year)
     return HttpResponse('Letsgoo')
 
 def API_mostrar_formulario(request):

@@ -9,29 +9,40 @@ def loggear(tipo, mensaje):
     Log.objects.create(tipo=tipo, mensaje=mensaje)
 
 def csv_detection(file_name):
-    normalized_type = file_name.split("_")
-    type = normalized_type[1][:-3].upper()
-    year = int(normalized_type[-1].removesuffix(".csv"))
+    ## Sección obtención tipo y año csvs de 2016-2019 (los anteriores a 2016 son .SAV así que no se pueden cargar)
+    type_pre_2020 = file_name[:2].upper()
+    try: 
+        year_pre_2020 = int(file_name[5:9])
+        return csv_detect_model(type_pre_2020),year_pre_2020
+    except ValueError:
+        ## Sección obtención tipo y año csvs 2020-present 
+        ## falta revisar los archivos que tiene nombres raros con cosas del COVID y eso
+        normalized_type = file_name.split("_")
+        type = normalized_type[1][:-3].upper()
+        year = int(normalized_type[-1].removesuffix(".csv"))
+        return csv_detect_model(type),year
+
+    
+def csv_detect_model(type):
     for model in apps.get_app_config('converter').get_models():
         model_type = "".join(filter(str.isupper,model.__name__))
         
         if type == "CT" and model.__name__ == "CultivoTransitorio":
-            return model,year
+            return model
         if type == "EU" and model.__name__ == "Empleo":
-            return model,year
+            return model
         if type == "GV" and model.__name__ == "GanadoOvino":
-            return model,year
+            return model
         if type == "GL" and model.__name__ == "GanadoVacuno":
-            return model,year
+            return model
         if type == "VM" and model.__name__ == "MovimientoGanado":
-            return model,year
+            return model
         if type == "SU" and model.__name__ == "UsoSuelo":
-            return model, year
+            return model
         if type == "VGL" and model.__name__ == "VentaGanadoVacuno":
-            return model, year
+            return model
         if type == model_type and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
-            return model,year
-    
+            return model
 def parsear_csv(file_csv):
     import pandas as pd
     data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
@@ -66,7 +77,7 @@ def obtener_campos_importables(modelo):
         campo.name
         for campo in modelo._meta.concrete_fields
         if not campo.primary_key
-        and campo.name != "Identificador"
+        and campo.name != "Identificador" and campo.name != "anyo"
     }
 
 def convertir_booleano_encuesta(valor):
@@ -215,7 +226,7 @@ def crear_identificadores_en_lote(codigos):
 
     return identificadores
 
-def cargar_csv(file_csv,modelo):
+def cargar_csv(file_csv,modelo,year):
     data_frame = parsear_csv(file_csv)
     data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
     campos_modelo = obtener_campos_importables(modelo)
@@ -229,6 +240,7 @@ def cargar_csv(file_csv,modelo):
     }
     with transaction.atomic():
         identificadores = crear_identificadores_en_lote(codigos)
+        year = year
         modelos_crear = []
         campos_booleanos = {
             campo.name
@@ -251,6 +263,7 @@ def cargar_csv(file_csv,modelo):
             modelos_crear.append(
                 modelo(
                     identificador=identificadores[codigo],
+                    anyo = year,
                     **datos_modelo,
                 )
             )
