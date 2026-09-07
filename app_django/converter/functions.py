@@ -10,17 +10,18 @@ def loggear(tipo, mensaje):
 
 def csv_detection(file_name):
     ## Sección obtención tipo y año csvs de 2016-2019 (los anteriores a 2016 son .SAV así que no se pueden cargar)
-    type_pre_2020 = file_name[:2].upper()
     try: 
-        year_pre_2020 = int(file_name[5:9])
-        return csv_detect_model(type_pre_2020),year_pre_2020
+        normalized_type = file_name.split("nac")
+        type_pre_2020 = normalized_type[0].upper()
+        year_pre_2020 = int(normalized_type[-1].split(".")[0])
+        return csv_detect_model(type_pre_2020), year_pre_2020
     except ValueError:
         ## Sección obtención tipo y año csvs 2020-present 
         ## falta revisar los archivos que tiene nombres raros con cosas del COVID y eso
         normalized_type = file_name.split("_")
         type = normalized_type[1][:-3].upper()
         year = int(normalized_type[-1].removesuffix(".csv"))
-        return csv_detect_model(type),year
+        return csv_detect_model(type), year
 
 def csv_detect_model(type):
     for model in apps.get_app_config('converter').get_models():
