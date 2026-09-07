@@ -82,6 +82,14 @@ class ArbolDisperso(models.Model):
     autoconsumo = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     clave_cultivo_publicacion = models.CharField(max_length = 200, null = True)
     produccion_tm = models.IntegerField(max_length = 8, null = True)
+    #atributos de otro años
+    #2016
+    claves_cultivo_un_solo_estado_primario = models.IntegerField(verbose_name="Claves de cultivos en un solo estado primario", null=True)
+    superficie_total_terrenos = models.IntegerField(verbose_name="Superficie total de los terrenos", null= True)
+    #2024
+    ventas_ton_metricas_ac = models.IntegerField(verbose_name="Ventas toneladas métricas ac", null=True)
+    ventas_ton_metricas_int = models.IntegerField(verbose_name="Ventas toneladas métricas int", null=True)
+    #
     ventas_totales = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     total_nacional = models.FloatField(validators = [MinValueValidator(0), MaxValueValidator(999999999,99)], null = True)
     factor_expansion = models.FloatField(max_length = 18, null = True)
@@ -91,7 +99,7 @@ class ArbolDisperso(models.Model):
 
     def get_lista_alias():
         return {
-            "numero_terreno": ["ad_numt"],
+            "numero_terreno": ["ad_numt","su_numt"],
             "numero_linea": ["ad_numl"],
             "clave_cultivo": ["rc_clacul"],
             "numero_arboles": ["ad_k604"],
@@ -106,7 +114,15 @@ class ArbolDisperso(models.Model):
             "autoconsumo": ["ad_autoconsumo"],
             "clave_cultivo_publicacion": ["ad_clavecu"],
             "produccion_tm": ["ad_prod"],
-            "ventas_totales": ["ventas","ad_vent"],
+
+            "claves_cultivo_un_solo_estado_primario" : ["ad_nclav"],
+            "superficie_total_terrenos" : ["su_k202ha"],
+
+            "ventas_ton_metricas_ac" : ["ad_venmeriac"],
+            "ventas_ton_metricas_int" : ["ad_venmerint"],
+            
+
+            "ventas_totales": ["ventas","ad_vent","ad_ventas"],
             "total_nacional": ["ad_tn"],
             "factor_expansion": ["fact_exp_fin"],
         }
@@ -116,52 +132,52 @@ class AveCampo(models.Model):
     anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     
     # Existencia de Aves de Campo
-    existencia_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    existencia_pollos_pollitas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    existencia_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    existencia_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    existencia_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    existencia_pollos_pollitas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    existencia_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    existencia_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
 
     # Ventas y Consumo
-    consumo_aves_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(2)])
+    consumo_aves_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(2)],null=True)
     
-    ventas_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    ventas_pollos_pollitas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    ventas_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    ventas_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    ventas_gallos_gallinas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    ventas_pollos_pollitas = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    ventas_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    ventas_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
     
-    autoconsumo_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    autoconsumo_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
 
     # Producción de Huevos
-    produccion_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(2)])
-    produccion_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)])
-    autoconsumo_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)])
-    ventas_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)])
-    otros_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)])
+    produccion_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(2)],null=True)
+    produccion_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)],null=True)
+    autoconsumo_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)],null=True)
+    ventas_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)],null=True)
+    otros_destinos_huevos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1500)],null=True)
 
     # Variables de Región
-    region_sierra = models.CharField(max_length=20)
-    region_costa = models.CharField(max_length=20)
-    region_amazonia = models.CharField(max_length=20)
-    zona_no_delimitada = models.CharField(max_length=20)
+    region_sierra = models.CharField(max_length=20,null=True)
+    region_costa = models.CharField(max_length=20,null=True)
+    region_amazonia = models.CharField(max_length=20,null=True)
+    zona_no_delimitada = models.CharField(max_length=20,null=True)
     
     # Totales y Agrupaciones (Sin rango específico definido en el Excel, se permiten nulos/en blanco si el dato puede faltar)
     total_nacional = models.IntegerField(null=True, blank=True)
     total_general = models.IntegerField(null=True, blank=True)
     
-    ventas_totales_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_totales_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    ventas_totales_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_totales_gallos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
     
-    ventas_totales_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_totales_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    ventas_totales_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_totales_pollos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
     
-    ventas_totales_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_totales_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    ventas_totales_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_totales_patos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
     
-    ventas_totales_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
-    autoconsumo_totales_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    ventas_totales_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
+    autoconsumo_totales_pavos = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(1000)],null=True)
     
     total_existencia_aves = models.IntegerField(null=True, blank=True)
     total_ventas_aves = models.IntegerField(null=True, blank=True)
@@ -179,15 +195,15 @@ class AveCampo(models.Model):
             "existencia_pollos_pollitas": ["ac_k1202"],
             "existencia_patos": ["ac_k1203"],
             "existencia_pavos": ["ac_k1204"],
-            "consumo_aves_campo": ["ac_k1210"],
+            "consumo_aves_campo": ["ac_k1210","ac_k0210"],
             "ventas_gallos_gallinas": ["ac_k021211"],
             "ventas_pollos_pollitas": ["ac_k021212"],
             "ventas_patos": ["ac_k021213"],
             "ventas_pavos": ["ac_k021214"],
-            "autoconsumo_gallos": ["ac_cons_gallos"],
-            "autoconsumo_pollos": ["ac_cons_pollitos"],
-            "autoconsumo_patos": ["ac_cons_patos"],
-            "autoconsumo_pavos": ["ac_cons_pavos"],
+            "autoconsumo_gallos": ["ac_cons_gallos","ac_k021211"],
+            "autoconsumo_pollos": ["ac_cons_pollitos","ac_k021212"],
+            "autoconsumo_patos": ["ac_cons_patos","ac_k021213"],
+            "autoconsumo_pavos": ["ac_cons_pavos","ac_k021214"],
             "produccion_destinos_huevos": ["ac_k1215"],
             "produccion_huevos": ["ac_k1216"],
             "autoconsumo_huevos": ["ac_k1217"],
@@ -196,7 +212,7 @@ class AveCampo(models.Model):
             "region_sierra": ["ac_trs"],
             "region_costa": ["ac_trc"],
             "region_amazonia": ["ac_tro"],
-            "zona_no_delimitada": ["ac_znd"],
+            "zona_no_delimitada": ["ac_znd","ac_tznd"],
             "total_nacional": ["ac_tn"],
             "total_general": ["ac_total"],
             "ventas_totales_gallos": ["ac_vengayga"],
