@@ -4373,45 +4373,227 @@ class VentaGanadoPorcino(models.Model):
         return ["total_nacional"]
 
 class VentaGanadoVacuno(models.Model):
-    identificador = models.ForeignKey(Identificador, null = False,  on_delete = models.DO_NOTHING)
-    anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
-    # Ventas Detalladas - Machos
+    # Identificadores y Temporalidad
+    identificador = models.ForeignKey('Identificador', null=False, on_delete=models.DO_NOTHING)
+    anyo = models.IntegerField(
+        verbose_name="Año",
+        validators=[MinValueValidator(1), MaxValueValidator(9999)],
+        null=True
+    )
+
+    # =========================================================================
+    # 1. MACHOS - MENORES A 1 AÑO (TERNEROS)
+    # =========================================================================
+    ventas_terneros_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneros en Camal'
+    )
+    ventas_terneros_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneros en Feria'
+    )
+    ventas_terneros_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneros en Intermediario'
+    )
     ventas_terneros = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
         verbose_name='Total de machos vendidos menores a 1 año (Terneros)'
+    )
+    precio_venta_terneros = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta terneros'
+    )
+    peso_venta_terneros = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta terneros'
+    )
+    unidad_medida_terneros = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida terneros (1: Libra / 2: Kilogramo)'
+    )
+
+    # =========================================================================
+    # 2. MACHOS - DE 1 A MENOS DE 2 AÑOS (TORETES)
+    # =========================================================================
+    ventas_toretes_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toretes en Camal'
+    )
+    ventas_toretes_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toretes en Feria'
+    )
+    ventas_toretes_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toretes en Intermediario'
     )
     ventas_toretes = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(9999)],
         verbose_name='Total de machos vendidos de 1 a menos de 2 años (Toretes)'
     )
+    precio_venta_toretes = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta toretes'
+    )
+    peso_venta_toretes = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta toretes'
+    )
+    unidad_medida_toretes = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida toretes (1: Libra / 2: Kilogramo)'
+    )
+
+    # =========================================================================
+    # 3. MACHOS - DE 2 O MÁS AÑOS (TOROS)
+    # =========================================================================
+    ventas_toros_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toros en Camal'
+    )
+    ventas_toros_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toros en Feria'
+    )
+    ventas_toros_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas toros en Intermediario'
+    )
     ventas_toros = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(9999)],
         verbose_name='Total de machos vendidos de 2 o más años (Toros)'
     )
+    precio_venta_toros = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta toros'
+    )
+    peso_venta_toros = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta toros'
+    )
+    unidad_medida_toros = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida toros (1: Libra / 2: Kilogramo)'
+    )
 
-    # Ventas Detalladas - Hembras
+    # =========================================================================
+    # 4. HEMBRAS - MENORES A 1 AÑO (TERNERAS)
+    # =========================================================================
+    ventas_terneras_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneras en Camal'
+    )
+    ventas_terneras_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneras en Feria'
+    )
+    ventas_terneras_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas terneras en Intermediario'
+    )
     ventas_terneras = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
         verbose_name='Total de hembras vendidas menores a 1 año (Terneras)'
+    )
+    precio_venta_terneras = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta terneras'
+    )
+    peso_venta_terneras = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta terneras'
+    )
+    unidad_medida_terneras = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida terneras (1: Libra / 2: Kilogramo)'
+    )
+
+    # =========================================================================
+    # 5. HEMBRAS - DE 1 A MENOS DE 2 AÑOS (VACONAS)
+    # =========================================================================
+    ventas_vaconas_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vaconas en Camal'
+    )
+    ventas_vaconas_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vaconas en Feria'
+    )
+    ventas_vaconas_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vaconas en Intermediario'
     )
     ventas_vaconas = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
         verbose_name='Total de hembras vendidas de 1 a menos de 2 años (Vaconas)'
     )
+    precio_venta_vaconas = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta vaconas'
+    )
+    peso_venta_vaconas = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta vaconas'
+    )
+    unidad_medida_vaconas = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida vaconas (1: Libra / 2: Kilogramo)'
+    )
+
+    # =========================================================================
+    # 6. HEMBRAS - DE 2 O MÁS AÑOS (VACAS)
+    # =========================================================================
+    ventas_vacas_camal = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vacas en Camal'
+    )
+    ventas_vacas_feria = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vacas en Feria'
+    )
+    ventas_vacas_intermediario = models.IntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(9999)],
+        verbose_name='Número de cabezas vacas en Intermediario'
+    )
     ventas_vacas = models.IntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(999)],
         verbose_name='Total de hembras vendidas de 2 o más años (Vacas)'
     )
+    precio_venta_vacas = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Precio de venta vacas'
+    )
+    peso_venta_vacas = models.FloatField(
+        null=True, blank=True,
+        verbose_name='Peso promedio de venta vacas'
+    )
+    unidad_medida_vacas = models.IntegerField(
+        null=True, blank=True,
+        verbose_name='Unidad de medida vacas (1: Libra / 2: Kilogramo)'
+    )
 
-    # Clasificación por Región
-    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
-    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
-    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
-    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
-
-    # Totales Agrupados
-    total_nacional = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
-    
+    # =========================================================================
+    # 7. TOTALES Y SUBTOTALES AGRUPADOS
+    # =========================================================================
     subtotal_ventas_machos = models.IntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(999)],
         verbose_name='Subtotal de ventas machos'
@@ -4424,28 +4606,149 @@ class VentaGanadoVacuno(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(999)],
         verbose_name='Total machos y hembras vendidos'
     )
-    
-    # Variable Estadística
+
+    # =========================================================================
+    # 8. CLASIFICACIÓN POR REGIÓN
+    # =========================================================================
+    sierra = models.CharField(max_length=20, null=True, blank=True, verbose_name='Sierra')
+    costa = models.CharField(max_length=20, null=True, blank=True, verbose_name='Costa')
+    amazonia = models.CharField(max_length=20, null=True, blank=True, verbose_name='Amazonía')
+    zona_no_delimitada = models.CharField(max_length=20, null=True, blank=True, verbose_name='Zona no Delimitada')
+    total_nacional = models.CharField(max_length=8, null=True, blank=True, verbose_name='Total Nacional')
+
+    # =========================================================================
+    # 9. VARIABLE ESTADÍSTICA
+    # =========================================================================
     factor_de_expansion = models.FloatField(null=True, blank=True, verbose_name='Factor de expansión')
-    
+
     def get_lista_alias():
         return {
-            "ventas_terneros": ["vgv_ncmterne"],
-            "ventas_toretes": ["vgv_ncmtoret"],
-            "ventas_toros": ["vgv_ncmtoros"],
-            "ventas_terneras": ["vgv_nchterne"],
-            "ventas_vaconas": ["vgv_nchvacon"],
-            "ventas_vacas": ["vgv_nchvacas"],
+            # --- 1. Terneros ---
+            "ventas_terneros_camal": ["vgv_ncterneros_c"],
+            "ventas_terneros_feria": ["vgv_ncterneros_f"],
+            "ventas_terneros_intermediario": ["vgv_ncterneros_i"],
+            "ventas_terneros": [
+                "vgv_ntgv_terneros",  # 2018, 2019
+                "vgv_ncmterne",       # 2020-2024
+            ],
+            "precio_venta_terneros": ["vgv_prvmterne"],
+            "peso_venta_terneros": [
+                "vgv_pesov_terneros", # 2019
+                "vgv_pevmterne",      # 2020-2023
+            ],
+            "unidad_medida_terneros": [
+                "vgv_umed_terneros",  # 2019
+                "vgv_ummterne",       # 2020-2023
+            ],
+
+            # --- 2. Toretes ---
+            "ventas_toretes_camal": ["vgv_nctoretes_c"],
+            "ventas_toretes_feria": ["vgv_nctoretes_f"],
+            "ventas_toretes_intermediario": ["vgv_nctoretes_i"],
+            "ventas_toretes": [
+                "vgv_ntgv_toretes",   # 2018, 2019
+                "vgv_ncmtoret",       # 2020-2024
+            ],
+            "precio_venta_toretes": ["vgv_prvmtoret"],
+            "peso_venta_toretes": [
+                "vgv_pesv_toretes",   # 2019
+                "vgv_pevmtoret",      # 2020-2023
+            ],
+            "unidad_medida_toretes": [
+                "vgv_umed_toretes",   # 2019
+                "vgv_ummtoret",       # 2020-2023
+            ],
+
+            # --- 3. Toros ---
+            "ventas_toros_camal": ["vgv_nctoros_c"],
+            "ventas_toros_feria": ["vgv_nctoros_f"],
+            "ventas_toros_intermediario": ["vgv_nctoros_i"],
+            "ventas_toros": [
+                "vgv_ntgv_toros",     # 2018, 2019
+                "vgv_ncmtoros",       # 2020-2024
+            ],
+            "precio_venta_toros": ["vgv_prvmtoros"],
+            "peso_venta_toros": [
+                "vgv_pesv_toros",     # 2019
+                "vgv_pevmtoros",      # 2020-2023
+            ],
+            "unidad_medida_toros": [
+                "vgv_umed_toros",     # 2019
+                "vgv_ummtoros",       # 2020-2023
+            ],
+
+            # --- 4. Terneras ---
+            "ventas_terneras_camal": ["vgv_ncterneras_c"],
+            "ventas_terneras_feria": ["vgv_ncterneras_f"],
+            "ventas_terneras_intermediario": ["vgv_ncterneras_i"],
+            "ventas_terneras": [
+                "vgv_ntgv_terneras",  # 2018, 2019
+                "vgv_nchterne",       # 2020-2024
+            ],
+            "precio_venta_terneras": ["vgv_prvhterne"],
+            "peso_venta_terneras": [
+                "vgv_pesv_terneras",  # 2019
+                "vgv_pevhterne",      # 2020-2023
+            ],
+            "unidad_medida_terneras": [
+                "vgv_umed_terneras",  # 2019
+                "vgv_umhterne",       # 2020-2023
+            ],
+
+            # --- 5. Vaconas ---
+            "ventas_vaconas_camal": ["vgv_ncvaconas_c"],
+            "ventas_vaconas_feria": ["vgv_ncvaconas_f"],
+            "ventas_vaconas_intermediario": ["vgv_ncvaconas_i"],
+            "ventas_vaconas": [
+                "vgv_ntgv_vaconas",   # 2018, 2019
+                "vgv_nchvacon",       # 2020-2024
+            ],
+            "precio_venta_vaconas": ["vgv_prvhvacon"],
+            "peso_venta_vaconas": [
+                "vgv_pesv_vaconas",   # 2019
+                "vgv_pevhvacon",      # 2020-2023
+            ],
+            "unidad_medida_vaconas": [
+                "vgv_umed_vaconas",   # 2019
+                "vgv_umhvacon",       # 2020-2023
+            ],
+
+            # --- 6. Vacas ---
+            "ventas_vacas_camal": ["vgv_ncvacas_c"],
+            "ventas_vacas_feria": ["vgv_ncvacas_f"],
+            "ventas_vacas_intermediario": ["vgv_ncvacas_i"],
+            "ventas_vacas": [
+                "vgv_ntgv_vacas",     # 2018, 2019
+                "vgv_nchvacas",       # 2020-2024
+            ],
+            "precio_venta_vacas": ["vgv_prvhvacas"],
+            "peso_venta_vacas": [
+                "vgv_pesv_vacas",     # 2019
+                "vgv_pevhvacas",      # 2020-2023
+            ],
+            "unidad_medida_vacas": [
+                "vgv_umed_vacas",     # 2019
+                "vgv_umhvacas",       # 2020-2023
+            ],
+
+            # --- 7. Totales y Subtotales ---
+            "subtotal_ventas_machos": ["subtotal_machos"],
+            "subtotal_ventas_hembras": ["subtotal_hembras"],
+            "total_machos_y_hembras_vendidos": [
+                "TOTAL",
+                "vgv_totmahe",        # 2020-2023
+            ],
+
+            # --- 8. Regiones ---
             "sierra": ["vm_trs"],
             "costa": ["vm_trc"],
             "amazonia": ["vm_tro"],
             "zona_no_delimitada": ["vm_znd"],
             "total_nacional": ["vm_tn"],
-            "subtotal_ventas_machos": ["subtotal_machos"],
-            "subtotal_ventas_hembras": ["subtotal_hembras"],
-            "total_machos_y_hembras_vendidos": ["TOTAL"],
+
+            # --- 9. Factor de expansión ---
             "factor_de_expansion": ["fact_exp_fin"],
         }
-    
+
     def get_atributos_incoherentes():
         return ["total_nacional"]
