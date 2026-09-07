@@ -22,7 +22,6 @@ def csv_detection(file_name):
         year = int(normalized_type[-1].removesuffix(".csv"))
         return csv_detect_model(type),year
 
-    
 def csv_detect_model(type):
     for model in apps.get_app_config('converter').get_models():
         model_type = "".join(filter(str.isupper,model.__name__))
@@ -43,6 +42,7 @@ def csv_detect_model(type):
             return model
         if type == model_type and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
             return model
+
 def parsear_csv(file_csv):
     import pandas as pd
     data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
@@ -240,7 +240,6 @@ def cargar_csv(file_csv,modelo,year):
     }
     with transaction.atomic():
         identificadores = crear_identificadores_en_lote(codigos)
-        year = year
         modelos_crear = []
         campos_booleanos = {
             campo.name
