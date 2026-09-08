@@ -705,12 +705,12 @@ class AvePlantel(models.Model):
 
             "vendio_o_consumio_aves": ["ap_k1230"],
 
-            "autoconsumo_gallinas_ponedoras": ["ap_cons_gapo"],
-            "autoconsumo_gallinas_reproductoras": ["ap_cons_gare"],
-            "autoconsumo_pollos": ["ap_cons_polli"],
-            "autoconsumo_avestruces": ["ap_cons_avest"],
-            "autoconsumo_pavos": ["ap_cons_pavos"],
-            "autoconsumo_codornices": ["ap_cons_codor"],
+            "autoconsumo_gallinas_ponedoras": ["ap_cons_gapo","ap_k061231"],
+            "autoconsumo_gallinas_reproductoras": ["ap_cons_gare","ap_k061232"],
+            "autoconsumo_pollos": ["ap_cons_polli","ap_k061233"],
+            "autoconsumo_avestruces": ["ap_cons_avest","ap_k061234"],
+            "autoconsumo_pavos": ["ap_cons_pavos","ap_k061235"],
+            "autoconsumo_codornices": ["ap_cons_codor","ap_k061236"],
 
             "ventas_carne_gallinas_ponedoras": ["ap_vcar_gapo"],
             "ventas_carne_gallinas_reproductoras": ["ap_vcar_gare"],
@@ -845,15 +845,18 @@ class CaracteristicaGeneral(models.Model):
     # Datos de Superficie
     superficie_total = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
-        verbose_name='Superficie total'
+        verbose_name='Superficie total',
+        null=True, blank=True
     )
     unidad_de_medida_de_los_terrenos = models.CharField(
         max_length=30,
-        verbose_name='Unidad de medida de los terrenos'
+        verbose_name='Unidad de medida de los terrenos',
+        null=True, blank=True
     )
     superficie_total_en_hectareas = models.FloatField(
         validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],
-        verbose_name='Superficie total en hectareas'
+        verbose_name='Superficie total en hectareas',
+        null=True, blank=True
     )
 
     # Clasificaciones Generales
@@ -863,6 +866,32 @@ class CaracteristicaGeneral(models.Model):
     definicion_de_productor = models.BooleanField(
         verbose_name='Definición de productor', null=True, blank=True
     )
+
+    #atributos nuevos
+    #2021
+    cedula_persona_responsable = models.IntegerField(verbose_name="Cédula o RUC de la persona Productora o Responsable",null=True,blank=True)
+    region_sierra = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    region_costa = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    region_amazonia = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    total_nacional = models.CharField(
+        max_length=20,
+        null=True,
+        blank=True,
+    )
+    #2023
+    observacion_sobre_cedula = models.CharField(max_length=99,null=True,blank=True)
 
     def get_atributos_incoherentes():
         return []
@@ -894,13 +923,15 @@ class CaracteristicaGeneral(models.Model):
                 "cg_segsoccam"
             ],
             "dispone_de_computador": [
-                "cg_dispo_comp"
+                "cg_dispo_comp",
+                "cg_accesocomp"
             ],
             "dispone_de_telefono_inteligente": [
                 "cg_dispo_tlfint"
             ],
             "dispone_de_internet": [
-                "cg_dispo_internet"
+                "cg_dispo_internet",
+                "cg_accesointer"
             ],
             "superficie_total": [
                 "cg_superficie"
@@ -923,6 +954,26 @@ class CaracteristicaGeneral(models.Model):
             "definicion_de_productor": [
                 "Productor"
             ],
+            #2021
+            "cedula_persona_responsable": [
+                "cg_codcor"
+            ],
+            "region_sierra": [
+                "ual_trs"
+            ],
+            "region_costa": [
+                "ual_trc"
+            ],
+            "region_amazonia": [
+                "ual_tro"
+            ],
+            "total_nacional": [
+                "ual_tn"
+            ],
+            #2023
+            "observacion_sobre_cedula": [
+                "cg_obscedruc"
+            ]
         }
 
 class CultivoPermanente(models.Model):
@@ -930,110 +981,110 @@ class CultivoPermanente(models.Model):
     anyo = models.IntegerField(verbose_name= "Año" , validators= [MinValueValidator(1),MaxValueValidator(9999)], null=True)
     
     # Información Básica del Cultivo
-    numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(25)])
+    numero_de_linea = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(25)],null=True, blank=True)
     clave_de_cultivo_campo = models.CharField(max_length=100, null=True, blank=True)
-    numero_de_terreno = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(150)])
-    condicion_de_cultivo_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3)])
-    orden_de_asociamiento = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40)])
-    edad_de_la_plantacion_campo = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99)])
+    numero_de_terreno = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(150)],null=True, blank=True)
+    condicion_de_cultivo_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(3)],null=True, blank=True)
+    orden_de_asociamiento = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(40)],null=True, blank=True)
+    edad_de_la_plantacion_campo = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99)],null=True, blank=True)
     
     # Distancias (en metros)
-    distancia_entre_plantas_1 = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(20.00)])
-    distancia_entre_plantas_2 = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(20.00)])
-    semillas_de_mas_uso_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(4)])
+    distancia_entre_plantas_1 = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(20.00)],null=True, blank=True)
+    distancia_entre_plantas_2 = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(20.00)],null=True, blank=True)
+    semillas_de_mas_uso_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(4)],null=True, blank=True)
 
     # Superficies (en Hectáreas)
-    superficie_plantada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_en_edad_productiva_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_cosechada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    razon_de_perdida_de_superficie_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(6)])
+    superficie_plantada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_en_edad_productiva_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_cosechada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    razon_de_perdida_de_superficie_campo = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(6)],null=True, blank=True)
     
     # Cosecha y Afectación
-    cantidad_cosechada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999999.99)])
+    cantidad_cosechada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999999.99)],null=True, blank=True)
     nombre_de_la_unidad_de_cosecha = models.CharField(max_length=100, null=True, blank=True)
-    equivalencia_en_libras_de_la_unidad_cosechada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(2200.00)])
+    equivalencia_en_libras_de_la_unidad_cosechada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(2200.00)],null=True, blank=True)
     estado_primario_de_la_cosecha = models.CharField(max_length=100, null=True, blank=True) # Sin rango específico indicado en Excel
     afectacion_en_la_produccion = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(7)])
 
     # Ventas
-    cantidad_vendida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
+    cantidad_vendida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
     nombre_de_la_unidad_de_venta = models.CharField(max_length=100, null=True, blank=True)
-    equivalencia_en_libras_de_la_unidad_vendida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(2200.00)])
+    equivalencia_en_libras_de_la_unidad_vendida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(2200.00)],null=True, blank=True)
     estado_primario_de_la_venta = models.CharField(max_length=100, null=True, blank=True)
-    venta_mercado_nacional = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    venta_mercado_internacional = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    venta_mercado_nacional = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    venta_mercado_internacional = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
     venta_destino_centro_de_acopio = models.BooleanField(verbose_name='Venta destino centro de acopio', null=True, blank=True)
 
     # Destino de la Producción
-    autoconsumo = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
-    almacenamiento = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
-    desperdicio = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
-    alimento_para_animales = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
-    semilla = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
-    otro_destino = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)])
+    autoconsumo = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
+    almacenamiento = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
+    desperdicio = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
+    alimento_para_animales = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
+    semilla = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
+    otro_destino = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(9999999.99)],null=True, blank=True)
 
     # Riego y Drenaje
     sistema_de_drenaje = models.BooleanField(verbose_name='Sistema de drenaje', null=True, blank=True)
-    porcentaje_que_cubre_el_sistema_de_drenaje = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100)])
+    porcentaje_que_cubre_el_sistema_de_drenaje = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(100)],null=True, blank=True)
     uso_de_riego = models.BooleanField(verbose_name='Uso de riego', null=True, blank=True)
-    superficie_regada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    riego_surcos = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    riego_aspersion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    riego_microaspersion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    riego_goteo = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    riego_nebulizacion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    riego_otro = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    superficie_regada_hectareas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    riego_surcos = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    riego_aspersion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    riego_microaspersion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    riego_goteo = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    riego_nebulizacion = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
+    riego_otro = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)],null=True, blank=True)
 
     # Uso de Fertilizantes
     uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', null=True, blank=True)
     
     # Orgánicos
     uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes organicos', null=True, blank=True)
-    cantidad_de_fertilizante_organico_estiercoles = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_organico_estiercoles = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_estiercoles = models.CharField(max_length=100, null=True, blank=True)
-    cantidad_de_fertilizante_organico_fermentados = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_organico_fermentados = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_fermentados = models.CharField(max_length=100, null=True, blank=True)
-    cantidad_de_fertilizante_organico_liquidos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_organico_liquidos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_liquidos = models.CharField(max_length=100, null=True, blank=True)
     
     # Químicos
     uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes quimicos', null=True, blank=True)
-    cantidad_de_fertilizante_quimicos_npk = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_quimicos_npk = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_npk = models.CharField(max_length=100, null=True, blank=True)
-    cantidad_de_fertilizante_quimicos_nitrogenado = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_quimicos_nitrogenado = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_nitrogenado = models.CharField(max_length=100, null=True, blank=True)
-    cantidad_de_fertilizante_quimicos_fosfatado = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_quimicos_fosfatado = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_fosfatado = models.CharField(max_length=100, null=True, blank=True)
-    cantidad_de_fertilizante_quimicos_potasico = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_fertilizante_quimicos_potasico = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidas_de_medida_quimicos_potasico = models.CharField(max_length=100, null=True, blank=True)
 
     # Uso de Plaguicidas
     uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', null=True, blank=True)
     uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas organicos', null=True, blank=True)
-    cantidad_de_plaguicida_organico = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_plaguicida_organico = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidas_de_medida_plaguicida_organico = models.CharField(max_length=100, null=True, blank=True)
     
     # Plaguicidas Químicos
     uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas quimicos', null=True, blank=True)
-    cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_herbicida = models.CharField(max_length=100, null=True, blank=True)
     color_de_la_etiqueta_herbicida = models.CharField(max_length=100, null=True, blank=True)
     
-    cantidad_de_plaguicida_quimicos_insecticida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_plaguicida_quimicos_insecticida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_insecticida = models.CharField(max_length=100, null=True, blank=True)
     color_etiqueta_insecticida = models.CharField(max_length=100, null=True, blank=True)
     
-    cantidad_de_plaguicida_quimicos_fungicida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_plaguicida_quimicos_fungicida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_fungicida = models.CharField(max_length=100, null=True, blank=True)
     color_de_la_etiqueta_fungicida = models.CharField(max_length=100, null=True, blank=True)
     
-    cantidad_de_plaguicida_quimicos_otros = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)])
+    cantidad_de_plaguicida_quimicos_otros = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(999999.99)],null=True, blank=True)
     unidad_de_medida_quimicos_otros = models.CharField(max_length=100, null=True, blank=True)
     color_de_la_etiqueta_otros = models.CharField(max_length=100, null=True, blank=True)
 
     # Trabajadores
-    trabajadores_ocasionales_contratados = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99999)])
-    trabajadores_familiares = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99999)])
+    trabajadores_ocasionales_contratados = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99999)],null=True, blank=True)
+    trabajadores_familiares = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99999)],null=True, blank=True)
 
     # Datos Generales (Publicación)
     clave_de_cultivo_publicacion = models.CharField(max_length=100, null=True, blank=True)
@@ -1046,34 +1097,160 @@ class CultivoPermanente(models.Model):
     ventas_toneladas_metricas = models.FloatField(null=True, blank=True)
 
     # Detalle de Pérdidas de Superficie
-    superficie_total_perdida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_sequia = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_helada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_plagas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_enfermedades = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_inundacion = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    perdida_de_superficie_otra = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
+    superficie_total_perdida = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_sequia = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_helada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_plagas = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_enfermedades = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_inundacion = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    perdida_de_superficie_otra = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
 
     # Detalle por Edad
-    edad_de_la_superficie = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99)])
-    superficie_con_edad_menor_a_10_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_con_edad_de_10_a_20_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_con_edad_mayor_a_20_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
+    edad_de_la_superficie = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(99)],null=True, blank=True)
+    superficie_con_edad_menor_a_10_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_con_edad_de_10_a_20_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_con_edad_mayor_a_20_anos = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
 
     # Tipo de Semillas
-    superficie_semilla_comun = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_semilla_mejorada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_semilla_hibrida_nacional = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_semilla_hibrida_internacional = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
+    superficie_semilla_comun = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_semilla_mejorada = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_semilla_hibrida_nacional = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_semilla_hibrida_internacional = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
 
     # Detalles de Tratamiento
-    superficie_con_riego = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_con_fertilizantes = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
-    superficie_con_fitosanitarios = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)])
+    superficie_con_riego = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_con_fertilizantes = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
+    superficie_con_fitosanitarios = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(9999999.99)],null=True, blank=True)
     condicion_de_cultivo_publicacion = models.CharField(max_length=100, verbose_name='Condicion de cultivo (publicacion)', null=True, blank=True)
 
     # Variables Estadísticas
     factor_de_expansion = models.FloatField(null=True, blank=True)
+
+    # 2016-2017: nueva clave técnica asignada al cultivo.
+    nueva_clave_de_cultivo = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    # 2016-2022: factores utilizados para convertir la producción.
+    factor_de_conversion_fresco = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    factor_de_conversion_seco = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # 2017-2018: labores realizadas sobre el cultivo.
+    # Los CSV utilizan los códigos 1 y 2, por lo que se conservan como enteros.
+    control_de_maleza = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+    poda = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+    polinizacion = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+    proteccion_del_fruto = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+
+    # 2018-2021: protección o asistencia agrícola.
+    # Los CSV utilizan los códigos 1 y 2.
+    seguro_agricola = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+    kit_agricola_mag = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+
+    # 2019: valor asociado al seguro agrícola.
+    valor_del_seguro_agricola = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # 2019: compra de semillas.
+    cantidad_comprada_de_semilla = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    unidad_de_medida_semilla_comprada = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    coste_por_unidad_de_semilla = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # 2019 y 2024: precio medio de la unidad vendida.
+    precio_promedio_unidad = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    # 2020: observaciones de otros cultivos permanentes.
+    observaciones_otros_cultivos = models.TextField(
+        null=True,
+        blank=True,
+    )
+
+    # 2023: códigos del tipo concreto de abono utilizado.
+    tipo_de_abono_organico_solido = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    tipo_de_abono_organico_liquido = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    tipo_de_abono_quimico_npk = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    tipo_de_abono_quimico_nitrogenado = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    tipo_de_abono_quimico_fosfatado = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+    tipo_de_abono_quimico_potasico = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+    )
+
+    # 2024: desglose de trabajadores contratados por sexo.
+    trabajadores_contratados_hombres = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+    trabajadores_contratados_mujeres = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
 
     def get_atributos_incoherentes():
         return ["total_nacional"]
@@ -1081,20 +1258,20 @@ class CultivoPermanente(models.Model):
     def get_lista_alias():
         return {
             "numero_de_linea": ["cp_numl"],
-            "clave_de_cultivo_campo": ["rc_clacul"],
-            "numero_de_terreno": ["cp_numt"],
+            "clave_de_cultivo_campo": ["rc_clacul","cp_clacul"],
+            "numero_de_terreno": ["cp_numt","su_numt"],
             "condicion_de_cultivo_campo": ["cp_k404"],
             "orden_de_asociamiento": ["cp_k405"],
             "edad_de_la_plantacion_campo": ["cp_k406"],
 
             "distancia_entre_plantas_1": ["cp_distancia_1"],
             "distancia_entre_plantas_2": ["cp_distancia_2"],
-            "semillas_de_mas_uso_campo": ["cp_k408"],
+            "semillas_de_mas_uso_campo": ["cp_k408","cp_k408r"],
 
-            "superficie_plantada_hectareas": ["cp_k409ha"],
-            "superficie_en_edad_productiva_hectareas": ["cp_k410ha"],
-            "superficie_cosechada_hectareas": ["cp_k411ha"],
-            "razon_de_perdida_de_superficie_campo": ["cp_k412"],
+            "superficie_plantada_hectareas": ["cp_k409ha","cpk409h"],
+            "superficie_en_edad_productiva_hectareas": ["cp_k410ha","cp_k410h"],
+            "superficie_cosechada_hectareas": ["cp_k411ha","cp_k411h"],
+            "razon_de_perdida_de_superficie_campo": ["cp_k412","cp_k412r"],
 
             "cantidad_cosechada": ["cp_k416"],
             "nombre_de_la_unidad_de_cosecha": ["cp_k417"],
@@ -1110,16 +1287,16 @@ class CultivoPermanente(models.Model):
             "venta_mercado_internacional": ["cp_venmerint"],
             "venta_destino_centro_de_acopio": ["cp_vencenacop"],
 
-            "autoconsumo": ["cp_rdproven1"],
-            "almacenamiento": ["cp_rdproven2"],
-            "desperdicio": ["cp_rdproven3"],
-            "alimento_para_animales": ["cp_rdproven4"],
-            "semilla": ["cp_rdproven5"],
-            "otro_destino": ["cp_rdproven6"],
+            "autoconsumo": ["cp_rdproven1","cp_rdpr1"],
+            "almacenamiento": ["cp_rdproven2","cp_rdpr2"],
+            "desperdicio": ["cp_rdproven3","cp_rdpr3"],
+            "alimento_para_animales": ["cp_rdproven4","cp_rdpr4"],
+            "semilla": ["cp_rdproven5","cp_rdpr5"],
+            "otro_destino": ["cp_rdproven6","cp_rdpr6"],
 
             "sistema_de_drenaje": ["cp_sdrenaje"],
             "porcentaje_que_cubre_el_sistema_de_drenaje": ["cp_psdrenaje"],
-            "uso_de_riego": ["cp_riego"],
+            "uso_de_riego": ["cp_riego","cp_k413"],
             "superficie_regada_hectareas": ["cp_superf_regada_ha"],
             "riego_surcos": ["cp_porc_surc"],
             "riego_aspersion": ["cp_porc_aspe"],
@@ -1128,7 +1305,7 @@ class CultivoPermanente(models.Model):
             "riego_nebulizacion": ["cp_porc_nebu"],
             "riego_otro": ["cp_porc_otro"],
 
-            "uso_de_fertilizantes": ["cp_aferti"],
+            "uso_de_fertilizantes": ["cp_aferti","cp_k414"],
             "uso_de_fertilizantes_organicos": ["cp_forg"],
 
             "cantidad_de_fertilizante_organico_estiercoles": ["cp_cant1_fo"],
@@ -1152,7 +1329,7 @@ class CultivoPermanente(models.Model):
             ],
             "unidad_de_medida_quimicos_potasico": ["cp_umed_pot_fq"],
 
-            "uso_de_plaguicidas": ["cp_apliplagui"],
+            "uso_de_plaguicidas": ["cp_apliplagui","cp_k415","cp_afito"],
             "uso_de_plaguicidas_organicos": ["cp_porg"],
             "cantidad_de_plaguicida_organico": ["cp_cantidad_po"],
             "unidad_de_medida_plaguicida_organico": ["cp_umed_po"],
@@ -1181,19 +1358,19 @@ class CultivoPermanente(models.Model):
             "unidad_de_medida_quimicos_otros": ["cp_umed_pq"],
             "color_de_la_etiqueta_otros": ["cp_color_pq"],
 
-            "trabajadores_ocasionales_contratados": ["cp_trabocacont"],
+            "trabajadores_ocasionales_contratados": ["cp_trabocacont","cp_totrabcon"],
             "trabajadores_familiares": ["cp_trabfami"],
 
             "clave_de_cultivo_publicacion": ["cp_nclavr"],
             "sierra": ["cp_trs"],
             "costa": ["cp_trc"],
             "amazonia": ["cp_tro"],
-            "zona_no_delimitada": ["cp_znd"],
+            "zona_no_delimitada": ["cp_znd","cp_tznd"],
             "total_nacional": ["cp_tn"],
             "produccion_toneladas_metricas": ["cp_prod"],
             "ventas_toneladas_metricas": ["ventas"],
 
-            "superficie_total_perdida": ["superdida"],
+            "superficie_total_perdida": ["superdida","cp_superdida"],
             "perdida_de_superficie_sequia": ["cp_sequia"],
             "perdida_de_superficie_helada": ["cp_helada"],
             "perdida_de_superficie_plagas": ["cp_plagas"],
@@ -1214,9 +1391,51 @@ class CultivoPermanente(models.Model):
             "superficie_con_riego": ["cp_sriego"],
             "superficie_con_fertilizantes": ["cp_sufertilizantes"],
             "superficie_con_fitosanitarios": ["cp_sufitosanitario"],
-            "condicion_de_cultivo_publicacion": ["nuevacondicion"],
+            "condicion_de_cultivo_publicacion": ["nuevacondicion","cp_nuevacondicion"],
 
             "factor_de_expansion": ["fact_exp_fin"],
+            # 2016-2017: nueva clave técnica asignada al cultivo.
+            "nueva_clave_de_cultivo": ["cp_nuevaclavecult"],
+
+            # 2016-2022: factores usados para convertir la producción.
+            "factor_de_conversion_fresco": ["cp_fconvf"],
+            "factor_de_conversion_seco": ["cp_fconvs"],
+
+            # 2017-2018: labores realizadas sobre el cultivo.
+            "control_de_maleza": ["cp_control_maleza"],
+            "poda": ["cp_poda"],
+            "polinizacion": ["cp_polinizacion"],
+            "proteccion_del_fruto": ["cp_prot_fruto"],
+
+            # 2018-2021: protección o asistencia agrícola.
+            "seguro_agricola": ["cp_seg_agri"],
+            "kit_agricola_mag": ["cp_kits_agri"],
+
+            # 2019: valor asociado al seguro agrícola.
+            "valor_del_seguro_agricola": ["cp_valor_seg"],
+
+            # 2019: compra de semillas.
+            "cantidad_comprada_de_semilla": ["cp_cantcomsemi"],
+            "unidad_de_medida_semilla_comprada": ["cp_umedidasemi"],
+            "coste_por_unidad_de_semilla": ["cp_costounisemi"],
+
+            # 2019 y 2024: precio medio de la unidad vendida.
+            "precio_promedio_unidad": ["cp_preproumed"],
+
+            # 2020: observaciones de otros cultivos permanentes.
+            "observaciones_otros_cultivos": ["cp_obsotroscp"],
+
+            # 2023: tipo concreto de abono utilizado.
+            "tipo_de_abono_organico_solido": ["cp_abono_fo"],
+            "tipo_de_abono_organico_liquido": ["cp_abono_liq"],
+            "tipo_de_abono_quimico_npk": ["cp_abono_npk_fq"],
+            "tipo_de_abono_quimico_nitrogenado": ["cp_abono_nit_fq"],
+            "tipo_de_abono_quimico_fosfatado": ["cp_abono_fq"],
+            "tipo_de_abono_quimico_potasico": ["cp_abono_pot_fq"],
+
+            # 2024: desglose de trabajadores contratados por sexo.
+            "trabajadores_contratados_hombres": ["cp_trahomcon"],
+            "trabajadores_contratados_mujeres": ["cp_tramujcon"],
         }
 
 class CultivoTransitorio(models.Model):
