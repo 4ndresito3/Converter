@@ -15,11 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
 from converter.views import *
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('converter_csv/', API_cargar_csv),
-    path('subir_csv/', API_mostrar_formulario)
+    path("admin/", admin.site.urls),
+    path("", include("converter.urls")), # Adds the app
 ]
