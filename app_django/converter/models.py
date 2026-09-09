@@ -1268,9 +1268,9 @@ class CultivoPermanente(models.Model):
             "distancia_entre_plantas_2": ["cp_distancia_2"],
             "semillas_de_mas_uso_campo": ["cp_k408","cp_k408r"],
 
-            "superficie_plantada_hectareas": ["cp_k409ha","cpk409h"],
-            "superficie_en_edad_productiva_hectareas": ["cp_k410ha","cp_k410h"],
-            "superficie_cosechada_hectareas": ["cp_k411ha","cp_k411h"],
+            "superficie_plantada_hectareas": ["cp_k409ha","cpk409h","cp_k409"],
+            "superficie_en_edad_productiva_hectareas": ["cp_k410ha","cp_k410h","cp_k410"],
+            "superficie_cosechada_hectareas": ["cp_k411ha","cp_k411h","cp_k411"],
             "razon_de_perdida_de_superficie_campo": ["cp_k412","cp_k412r"],
 
             "cantidad_cosechada": ["cp_k416"],
@@ -1297,7 +1297,7 @@ class CultivoPermanente(models.Model):
             "sistema_de_drenaje": ["cp_sdrenaje"],
             "porcentaje_que_cubre_el_sistema_de_drenaje": ["cp_psdrenaje"],
             "uso_de_riego": ["cp_riego","cp_k413"],
-            "superficie_regada_hectareas": ["cp_superf_regada_ha"],
+            "superficie_regada_hectareas": ["cp_superf_regada_ha","cp_superf_regada"],
             "riego_surcos": ["cp_porc_surc"],
             "riego_aspersion": ["cp_porc_aspe"],
             "riego_microaspersion": ["cp_porc_micr"],
@@ -1368,7 +1368,7 @@ class CultivoPermanente(models.Model):
             "zona_no_delimitada": ["cp_znd","cp_tznd"],
             "total_nacional": ["cp_tn"],
             "produccion_toneladas_metricas": ["cp_prod"],
-            "ventas_toneladas_metricas": ["ventas"],
+            "ventas_toneladas_metricas": ["ventas","cp_vent"],
 
             "superficie_total_perdida": ["superdida","cp_superdida"],
             "perdida_de_superficie_sequia": ["cp_sequia"],
