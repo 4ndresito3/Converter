@@ -1,15 +1,15 @@
-from django.shortcuts import render
+from django.contrib.admin import site
+from django.shortcuts import render, redirect
+from django.conf import settings
 from django.http import HttpResponse
 from .tasks import *
 
 from pathlib import Path
 
-from django.conf import settings
-from django.http import HttpResponse
 
 # Create your views here
 # TODO: fix this function for the new loading csv system
-def API_cargar_csv(request):
+def API_procesar_csv(request):
     file_csv = request.FILES.get("file")
 
     if not file_csv:
@@ -26,7 +26,11 @@ def API_cargar_csv(request):
 
     carga_asincrona.delay(str(ruta_archivo))
 
-    return HttpResponse("Carga iniciada", status=202)
+    return redirect("admin:index")
 
 def API_mostrar_formulario(request):
-    return render(request, 'converter/pruebas_csv.html')
+    context = {
+        **site.each_context(request),
+        'title': 'Subir Fichero CSV'
+    }
+    return render(request, 'converter/pruebas_csv.html', context)

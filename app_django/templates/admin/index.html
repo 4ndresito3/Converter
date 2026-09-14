@@ -1,0 +1,21 @@
+{% extends "admin/index.html" %}
+{% load i18n static %}
+
+{% block sidebar %}
+<div class="app-list">
+    <div class="module">
+        <table style="width: 100%">
+            <caption>Acciones rápidas</caption>
+            <thead class="visually-hidden"></thead>
+            <tbody>
+                <tr class="model-group">
+                    <th scope="row" id=subir-csv>
+                        <a href="{% url 'converter:subir_csv' %}" >Subir y Convertir CSV</a>
+                    </th>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{{ block.super }}
+{% endblock %}

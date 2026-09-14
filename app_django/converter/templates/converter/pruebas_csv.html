@@ -1,22 +1,28 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Subir Fichero</title>
-</head>
-<body>
+{% extends 'admin/base_site.html' %}
+{% load i18n static %}
+
+{% block title %}Subir Fichero CSV | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <div class="module aligned">
     <h2>Subir un fichero de prueba</h2>
 
     <form action="/converter_csv/" method="POST" enctype="multipart/form-data">
-        {% csrf_token %} <!-- Protección obligatoria de Django contra ataques CSRF -->
-        
-        <label for="archivo">Selecciona un archivo:</label>
-        <input type="file" id="archivo" name="file" required>
-        
-        <br><br>
-        
-        <button type="submit">Subir Fichero</button>
+      {% csrf_token %}
+
+      <div class="form-row">
+        <div>
+          <label for="archivo" class="required">Selecciona un archivo:</label>
+          <input type="file" id="archivo" name="file" required>
+          <div class="help">Formato permitido: CSV</div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <input type="submit" value="Subir Fichero" class="default" name="_save">
+      </div>
     </form>
-</body>
-</html>
+  </div>
+</div>
+{% endblock %}
