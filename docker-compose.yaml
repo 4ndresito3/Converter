@@ -5,6 +5,7 @@ services:
     command: python /app/manage.py runserver 0.0.0.0:8000
     volumes:
       - ./app_django/:/app
+      - csv_temporales:/archivos_csv
     ports:
       - "8000:8000"
     environment:
@@ -13,6 +14,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_HOST=${DB_HOST}
       - DB_PORT=${DB_PORT}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
     depends_on:
       - db
 
@@ -30,5 +32,50 @@ services:
     ports:
       - "3306:3306"
 
+  celery:
+    image: converter-app
+    container_name: converter_celery_wk1
+    command: supervisord -c /etc/supervisord/supervisor.conf
+    volumes:
+      - ./app_django/:/app
+      - ./supervisor.conf:/etc/supervisord/supervisor.conf
+      - csv_temporales:/archivos_csv
+    environment:
+      - DB_NAME=${DB_NAME}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - CELERY_BROKER_URL=pyamqp://test:test@rabbitmq:5672//
+    depends_on:
+      - db
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: converter_rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=test
+      - RABBITMQ_DEFAULT_PASS=test
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  flower:
+    image: mher/flower
+    container_name: converter_flower
+    command: celery --broker=amqp://test:test@rabbitmq:5672// flower
+    ports:
+      - "5555:5555"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 volumes:
   maria_data:
+  rabbitmq-data:
+  csv_temporales:

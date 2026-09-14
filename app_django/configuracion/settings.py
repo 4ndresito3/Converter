@@ -120,3 +120,18 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+
+### Celery
+CELERY_BROKER_URL = os.environ.get(
+    "CELERY_BROKER_URL",
+    "pyamqp://test:test@rabbitmq:5672//",
+)
+
+CELERY_TIMEZONE = "Europe/Madrid"
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60
+
+CELERY_TASK_DEFAULT_QUEUE = "cola_personalizada"
+
+MEDIA_ROOT = "/archivos_csv"
