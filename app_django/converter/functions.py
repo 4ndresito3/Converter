@@ -240,7 +240,6 @@ def cargar_csv(file_csv,modelo,year):
     }
     with transaction.atomic():
         identificadores = crear_identificadores_en_lote(codigos)
-        year = year
         modelos_crear = []
         campos_booleanos = {
             campo.name

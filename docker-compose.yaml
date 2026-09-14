@@ -5,6 +5,7 @@ services:
     command: python /app/manage.py runserver 0.0.0.0:8000
     volumes:
       - ./app_django/:/app
+      - csv_temporales:/archivos_csv
     ports:
       - "8000:8000"
     environment:
@@ -13,6 +14,7 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_HOST=${DB_HOST}
       - DB_PORT=${DB_PORT}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
     depends_on:
       - db
 
@@ -37,6 +39,7 @@ services:
     volumes:
       - ./app_django/:/app
       - ./supervisor.conf:/etc/supervisord/supervisor.conf
+      - csv_temporales:/archivos_csv
     environment:
       - DB_NAME=${DB_NAME}
       - DB_USER=${DB_USER}
@@ -75,3 +78,4 @@ services:
 volumes:
   maria_data:
   rabbitmq-data:
+  csv_temporales:
