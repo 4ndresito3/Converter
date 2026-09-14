@@ -1,0 +1,23 @@
+{% extends 'admin/base_site.html' %}
+{% load i18n static %}
+
+{% block title %}Visualización datos | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block content %}
+<div id="visualizer-container column">
+    <div class="container row" id="visualizer-models-options">
+        {% comment %} selector grafica: histograma - cajas - ... {% endcomment %}
+        {% comment %} selector modelos: model._meta.nombre_singular for model in models.nuestros {% endcomment %}
+        {% comment %} Opcional: atributo (dependiendo de la grafica) {% endcomment %}
+    </div>
+    <div class="container row" id="visualizer-filter-options">
+        {% comment %} filtros: año - valores - etc {% endcomment %}
+        {% comment %} Podrían ser filtros de django {% endcomment %}
+    </div>
+    <div class="container" id="visualizer-canvas">
+        <canvas id="canvas">
+            Si ves esto jodiste
+        </canvas>
+    </div>
+</div>
+{% endblock %}
