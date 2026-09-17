@@ -49,6 +49,13 @@ services:
       - CELERY_BROKER_URL=pyamqp://test:test@rabbitmq:5672//
     depends_on:
       - db
+  celery-beat:
+    image: converter-app
+    container_name: converter_celery_beat
+    command: celery -A configuracion beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    env_file:
+      - .env
+    
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: converter_rabbitmq

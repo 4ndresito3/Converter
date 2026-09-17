@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'converter',
+    'django_celery_beat',
 ]
 
 MIDDLEWARE = [
@@ -135,3 +136,4 @@ CELERY_TASK_TIME_LIMIT = 30 * 60
 CELERY_TASK_DEFAULT_QUEUE = "cola_personalizada"
 
 MEDIA_ROOT = "/archivos_csv"
+

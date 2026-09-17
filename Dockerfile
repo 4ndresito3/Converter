@@ -6,4 +6,4 @@ RUN apt-get update && apt-get install -y default-libmysqlclient-dev pkg-config g
 
 WORKDIR /app
 
-COPY . .
+COPY ./app_django .
