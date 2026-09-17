@@ -14,10 +14,10 @@ def revisar_watchfolder():
     for watchfolder in WatchFolder.objects.all():
         ruta = Path(watchfolder.ruta)
         for archivo in ruta.iterdir():
-            if archivo.is_file() and archivo.suffix.lower() == "csv":
-                archivo.rename(archivo.with_suffix(".csv_procesado"))
+            if archivo.is_file() and archivo.suffix.lower() == ".csv":
+                archivo = archivo.rename(archivo.with_suffix(".csvprocesado"))
                 #cargar archivo
-                carga_asincrona.delay(archivo)
+                carga_asincrona.delay(str(archivo))
 
 
 @shared_task
