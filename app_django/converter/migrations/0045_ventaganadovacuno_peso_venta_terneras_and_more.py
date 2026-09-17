@@ -12,6 +12,26 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.AddField(
+            model_name='arboldisperso',
+            name='claves_cultivo_un_solo_estado_primario',
+            field=models.IntegerField(null=True, verbose_name='Claves de cultivos en un solo estado primario'),
+        ),
+        migrations.AddField(
+            model_name='arboldisperso',
+            name='superficie_total_terrenos',
+            field=models.IntegerField(null=True, verbose_name='Superficie total de los terrenos'),
+        ),
+        migrations.AddField(
+            model_name='arboldisperso',
+            name='ventas_ton_metricas_ac',
+            field=models.IntegerField(null=True, verbose_name='Ventas toneladas métricas ac'),
+        ),
+        migrations.AddField(
+            model_name='arboldisperso',
+            name='ventas_ton_metricas_int',
+            field=models.IntegerField(null=True, verbose_name='Ventas toneladas métricas int'),
+        ),
+        migrations.AddField(
             model_name='ventaganadovacuno',
             name='peso_venta_terneras',
             field=models.FloatField(blank=True, null=True, verbose_name='Peso promedio de venta terneras'),

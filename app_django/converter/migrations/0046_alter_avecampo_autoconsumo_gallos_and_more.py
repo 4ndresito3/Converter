@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('converter', '0045_arboldisperso_claves_cultivo_un_solo_estado_primario_and_more'),
+        ('converter', '0045_ventaganadovacuno_peso_venta_terneras_and_more'),
     ]
 
     operations = [

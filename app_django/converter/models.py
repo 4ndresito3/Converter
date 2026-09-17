@@ -6,6 +6,10 @@ class Log(models.Model):
     tipo = models.CharField(max_length=10)
     mensaje = models.CharField(max_length=255)
 
+class WatchFolder(models.Model):
+    ruta = models.TextField(verbose_name= "Ruta")
+
+
 class Provincias(models.TextChoices):
     AZUAY = '01', 'AZUAY'
     BOLIVAR = '02', 'BOLIVAR'
