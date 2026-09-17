@@ -234,7 +234,7 @@ def cargar_csv(file_csv,modelo,year):
     campos_disponibles = campos_modelo.intersection(data_frame.columns)
 
     lineas = data_frame.to_dict(orient="records")
-    tamano_bulk = int(min(len(lineas)*0.1,2000))
+    tamano_bulk = int(max(len(lineas)*0.1,2000))
     codigos = {
         str(linea["Identificador"]).strip()
         for linea in lineas
