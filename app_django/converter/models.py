@@ -7,7 +7,8 @@ class Log(models.Model):
     mensaje = models.CharField(max_length=255)
 
 class WatchFolder(models.Model):
-    ruta = models.TextField(verbose_name= "Ruta")
+    ruta = models.CharField(max_length = 255, verbose_name= "Ruta")
+    nombre = models.CharField(max_length = 25, verbose_name= "Nombre watch folder")
 
 
 class Provincias(models.TextChoices):

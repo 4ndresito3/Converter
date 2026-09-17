@@ -6,7 +6,11 @@ from .models import *
 @register(Log)
 class LogAdmin(admin.ModelAdmin):
     list_display = ['fecha','tipo','mensaje']
-    
+
+@register(WatchFolder)
+class WatchFolderAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in WatchFolder._meta.fields]
+
 @register(ArbolDisperso)
 class ArbolDispersoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in ArbolDisperso._meta.fields]
