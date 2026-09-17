@@ -20,7 +20,7 @@ def csv_detection(file_name):
         ## falta revisar los archivos que tiene nombres raros con cosas del COVID y eso
         normalized_type = file_name.split("_")
         type = normalized_type[1][:-3].upper()
-        year = int(normalized_type[-1].removesuffix(".csv"))
+        year = int(normalized_type[-1].split(".")[0])
         return csv_detect_model(type), year
 
 def csv_detect_model(type):
