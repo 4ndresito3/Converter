@@ -4,25 +4,27 @@
 {% block title %}Subir Fichero CSV | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block content %}
-<div id="content-main">
-  <div class="module aligned">
-    <h2>Subir un fichero de prueba</h2>
+<div class="max-w-2xl mx-auto mt-6 border border-base-200 dark:border-base-800 rounded-md bg-white dark:bg-base-900 p-6 shadow-xs">
+    <h2 class="text-xl font-semibold text-font-important-light dark:text-font-important-dark mb-6">
+        Subir un fichero de prueba
+    </h2>
 
-    <form action="/converter_csv/" method="POST" enctype="multipart/form-data">
-      {% csrf_token %}
+    <form action="/converter_csv/" method="POST" enctype="multipart/form-data" class="space-y-6">
+        {% csrf_token %}
 
-      <div class="form-row">
         <div>
-          <label for="archivo" class="required">Selecciona un archivo:</label>
-          <input type="file" id="archivo" name="file" required>
-          <div class="help">Formato permitido: CSV</div>
+            <label for="archivo" class="block text-sm font-medium text-font-important-light dark:text-font-important-dark mb-2">
+                Selecciona un archivo <span class="text-red-500">*</span>
+            </label>
+            <input type="file" id="archivo" name="file" required
+                   class="block w-full text-sm text-font-subtle-light dark:text-font-subtle-dark file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 dark:file:bg-base-800 dark:file:text-primary-400 border border-base-300 dark:border-base-700 rounded-md cursor-pointer bg-base-50 dark:bg-base-950 p-2">
+            <p class="mt-2 text-xs text-font-subtle-light dark:text-font-subtle-dark">Formato permitido: CSV</p>
         </div>
-      </div>
 
-      <div class="submit-row">
-        <input type="submit" value="Subir Fichero" class="default" name="_save">
-      </div>
+        <div class="flex justify-end pt-4 border-t border-base-200 dark:border-base-800">
+            <input type="submit" value="Subir Fichero" 
+                   class="inline-flex items-center px-4 py-2 rounded-md bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium transition-colors cursor-pointer shadow-xs">
+        </div>
     </form>
-  </div>
 </div>
 {% endblock %}
