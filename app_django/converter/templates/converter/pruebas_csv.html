@@ -11,8 +11,8 @@
     <form action="/converter_csv/" method="POST" enctype="multipart/form-data">
         {% csrf_token %} <!-- Protección obligatoria de Django contra ataques CSRF -->
         
-        <label for="archivo">Selecciona un archivo:</label>
-        <input type="file" id="archivo" name="file" required>
+        <label for="archivo">Selecciona uno o varios archivos:</label>
+        <input type="file" id="archivo" name="file" required multiple>
         
         <br><br>
         
