@@ -12,6 +12,10 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+from django.templatetags.static import static
+from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy as _
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -31,6 +35,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'unfold',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -135,3 +140,18 @@ CELERY_TASK_TIME_LIMIT = 30 * 60
 CELERY_TASK_DEFAULT_QUEUE = "cola_personalizada"
 
 MEDIA_ROOT = "/archivos_csv"
+
+
+### TODO: Change Information for the frontend of django
+UNFOLD = {
+    "SITE_TITLE": "URJC Converter",
+    "SITE_HEADER": "ESPAC Visualizer",
+    "SITE_SUBHEADER": "Proyecto TFG",
+    "SITE_VERSION": "0.2.40",
+    #"SITE_DROPDOWN": 
+    "SITE_URL": "/admin/",
+    # "SITE_VIEWS": [
+    #     ("subir_csv/", "converter_subir_csv", "converter.views.API_mostrar_formulario"),
+    #     # ("some-path-to-view", "name_of_view_1", "path.to.view_itself_1"),
+    # ]
+}
