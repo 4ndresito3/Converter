@@ -155,49 +155,9 @@ UNFOLD = {
     #     # ("some-path-to-view", "name_of_view_1", "path.to.view_itself_1"),
     # ]
     
-    
-    
     "SIDEBAR": {
         "show_search": False,  # Search in applications and models names
         "show_all_applications": False,  # Dropdown with all applications and models
-        "navigation": [
-            {
-                "title": _("Acciones Rápidas"),
-                "separator": True,  # Top border
-                "collapsible": False,  # Collapsible group of links
-                "items": [
-                    {
-                        "title": _("Home"),
-                        "icon": "home",
-                        "link": reverse_lazy("admin:index")
-                    },
-                    {
-                        "title": _("Subir CSV"),
-                        "icon": "upload_file",
-                        "link": reverse_lazy("converter:subir_csv")
-                    }
-                ],
-            },
-            {
-                "title": _("Herramientas Avanzadas"),
-                "separator": True,
-                "collapsible": False,
-                "items": [
-                    ### TODO: Uncomment when finished integrating with watchfolders
-                    # {
-                    #     "title": _("Watchfolders"),
-                    #     "icon": "folder_eye",
-                    #     "permission": lambda request: request.user.is_superuser,
-                    #     "link": reverse_lazy("admin:converter_watchfolder_changelist")
-                    # },
-                    {
-                        "title": _("Logs"),
-                        "icon": "list_alt",
-                        "permission": lambda request: request.user.is_superuser,
-                        "link": reverse_lazy("admin:converter_log_changelist")
-                    }
-                ]
-            }
-        ],
+        "navigation": "configuracion.menu.custom_navigation",
     },
 }
