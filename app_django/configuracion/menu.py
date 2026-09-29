@@ -62,7 +62,7 @@ def custom_navigation(request):
 
         model_items.append({
             "title": model._meta.verbose_name_plural.capitalize(),
-            "icon": "dataset", # Icono genérico para todos
+            "icon": "data_table", # Icono genérico para todos
             "link": reverse_lazy(f"admin:{app_label}_{model_name}_changelist"),
         })
 

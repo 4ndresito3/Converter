@@ -148,12 +148,15 @@ UNFOLD = {
     "SITE_HEADER": "ESPAC Visualizer",
     "SITE_SUBHEADER": "Proyecto TFG",
     "SITE_VERSION": "0.2.40",
-    #"SITE_DROPDOWN": 
     "SITE_URL": "/admin/",
     # "SITE_VIEWS": [
     #     ("subir_csv/", "converter_subir_csv", "converter.views.API_mostrar_formulario"),
     #     # ("some-path-to-view", "name_of_view_1", "path.to.view_itself_1"),
     # ]
+    
+    "SITE_SYMBOL": "agriculture",
+    "SHOW_HISTORY": True,
+    "SHOW_BACK_BUTTON": True,
     
     "SIDEBAR": {
         "show_search": False,  # Search in applications and models names
