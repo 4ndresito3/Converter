@@ -124,7 +124,11 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, "static")
+]
 
 
 ### Celery
@@ -155,6 +159,15 @@ UNFOLD = {
     # ]
     
     "SITE_SYMBOL": "agriculture",
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "32x32",
+            "type": "image/x-icon",
+            "href": lambda request: static("favicon.ico")
+        }
+    ],
+    
     "SHOW_HISTORY": True,
     "SHOW_BACK_BUTTON": True,
     
