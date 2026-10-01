@@ -84,7 +84,7 @@ DATABASES = {
         'NAME': os.environ.get('DB_NAME'),
         'USER': os.environ.get('DB_USER'),
         'PASSWORD': os.environ.get('DB_PASSWORD'),
-        'HOST': os.environ.get('DB_HOST', 'db'),
+        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
         'PORT': os.environ.get('DB_PORT', '3306'),
     }
 }
@@ -170,6 +170,87 @@ UNFOLD = {
     
     "SHOW_HISTORY": True,
     "SHOW_BACK_BUTTON": True,
+    
+    "STYLES": [
+        lambda request: static("css/custom_admin.css")
+    ],
+    
+    "COLORS": {
+        ### Colores neutros / Estructurales
+        "base": {
+            ### Fondos de las cajas / sidebar
+            "50": "oklch(98.5% .002 120.839)",
+            ### Seleccionado en la sidebar
+            "100": "oklch(96.7% .003 120.542)",
+            ### Delinados, tipo br y color de los bordes
+            "200": "oklch(92.8% .006 120.531)",
+            ### Reborde de los campos de formularios
+            "300": "oklch(87.2% .01 120.338)",
+            ### Simbolos (+ y desplegable) y reborde de la caja de modelos.
+            "400": "oklch(70.7% .022 120.325)",
+            ### Texto pequeño (Proyecto TFG, Formato permitido... Seleccionar archivo...)
+            "500": "oklch(55.1% .027 120.364)",
+            ### Texto modelos y sidebar, junto con algún icono (ocultar side bar p.e.)
+            "600": "oklch(44.6% .03 120.802)",
+            ### Desplegable de usuario para opciones no seleccionadas (Temas principalmente)
+            "700": "oklch(37.3% .034 120.733)",
+            ### Fondos de las cajas (Converter, Acciones rápidas, etc...) para tema oscuro
+            "800": "oklch(27.8% .033 120.848)",
+            ### Fondo del html para tema oscuro
+            "900": "oklch(21% .034 120.665)",
+            ### Fonde de la Sidebar y campo de subircsv en oscuro
+            "950": "oklch(13% .028 120.692)",
+        },
+        ### Color de Marca - color principal app
+        "primary": {
+            ### Not found in UI
+            "50": "#000000",
+            ### Not found in UI
+            "100": "#000000",
+            ### Not found in UI
+            "200": "#000000",
+            ### Not found in UI
+            "300": "#000000",
+            ### Not found in UI
+            "400": "#000000",
+            ### Sidebar items y elementos del tema de app
+            "500": "oklch(62.7% .265 120.9)",
+            ### Icono de la app en admin, botones, elementos del sidebar y campos de formularios
+            "600": "oklch(55.8% .288 120.321)",
+            ### Icono de la app en admin, botones, elementos del sidebar y campos de formularios en el dark mode
+            "700": "oklch(49.6% .265 120.924)",
+            ### Not found in UI
+            "800": "#000000",
+            ### Not found in UI
+            "900": "#000000",
+            ### Not found in UI
+            "950": "#000000",
+        },
+        
+        ## OG colors
+        # "primary": {
+        #     "50": "oklch(97.7% .114 120)",
+        #     "100": "oklch(94.6% .033 120.174)",
+        #     "200": "oklch(90.2% .063 120.703)",
+        #     "300": "oklch(82.7% .119 120.383)",
+        #     "400": "oklch(71.4% .203 120.504)",
+        #     "500": "oklch(62.7% .265 120.9)",
+        #     "600": "oklch(55.8% .288 120.321)",
+        #     "700": "oklch(49.6% .265 120.924)",
+        #     "800": "oklch(43.8% .218 120.724)",
+        #     "900": "oklch(38.1% .176 120.987)",
+        #     "950": "oklch(29.1% .149 120.717)",
+        # },
+        ### Asigna el color de la paleta BASE (más arriba) para el texto en claro u oscuro.
+        "font": {
+            "subtle-light": "var(--color-base-500)",  # text-base-500
+            "subtle-dark": "var(--color-base-400)",  # text-base-400
+            "default-light": "var(--color-base-600)",  # text-base-600
+            "default-dark": "var(--color-base-300)",  # text-base-300
+            "important-light": "var(--color-base-900)",  # text-base-900
+            "important-dark": "var(--color-base-100)",  # text-base-100
+        },
+    },
     
     "SIDEBAR": {
         "show_search": False,  # Search in applications and models names
