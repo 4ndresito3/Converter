@@ -1,0 +1,28 @@
+{% extends "admin/index.html" %}
+{% load i18n static %}
+
+{% block content %}
+<div class="app module">
+    <div class="bg-base-50 mb-6 rounded-default p-3 dark:bg-base-800">
+        <table class="border border-base-400/10 border-spacing-none border-separate rounded-default overflow-hidden shadow-xs w-full dark:border-base-800">
+            <caption class="font-semibold mb-3 text-base-900 text-left dark:text-base-100">
+                <a class="section" title="Acciones Rápidas">
+                    Acciones rápidas
+                </a>
+            </caption>
+            <tbody>
+                <tr class="bg-white dark:bg-base-900">
+                    <th scope="row" class="font-normal p-3 text-left border-b border-base-100 dark:border-base-800">
+                        <a href="/subir_csv/">
+                            Subir y Convertir CSV
+                        </a>
+                    </th>
+                </tr>
+                {% comment %} <tr class="bg-white dark:bg-base-900"></tr>
+                <tr class="bg-white dark:bg-base-900"></tr> {% endcomment %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{ block.super }}
+{% endblock %}

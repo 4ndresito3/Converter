@@ -1,8 +1,27 @@
-from django.contrib import admin
-from django.contrib.admin import register
+from unfold import admin
+from django.contrib.admin import register, site
 from .models import *
 
-# Register your models here.
+### Unfold's overwriting of users and groups
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
+from django.contrib.auth.models import User, Group
+
+site.unregister(User)
+@register(User)
+class UserAdmin(BaseUserAdmin, admin.ModelAdmin):
+    from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
+    form = UserChangeForm
+    add_form = UserCreationForm
+    change_password_form = AdminPasswordChangeForm
+
+site.unregister(Group)
+@register(Group)
+class GroupAdmin(BaseGroupAdmin, admin.ModelAdmin):
+    pass
+
+### END Unfolds overwriting
+
 @register(Log)
 class LogAdmin(admin.ModelAdmin):
     list_display = ['fecha','tipo','mensaje']
