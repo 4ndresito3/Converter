@@ -1,9 +1,10 @@
 FROM python:3.14-slim
 
-COPY requirements.txt .
+RUN apt-get update && apt-get install -y default-libmysqlclient-dev pkg-config gcc supervisor
 
-RUN apt-get update && apt-get install -y default-libmysqlclient-dev pkg-config gcc supervisor && pip install -r requirements.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 WORKDIR /app
 
-COPY . .
+COPY app_django/ .
