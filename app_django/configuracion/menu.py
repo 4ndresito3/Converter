@@ -38,11 +38,11 @@ def custom_navigation(request):
             "separator": True,
             "collapsible": False,
             "items": [
-                # {
-                #     "title": _("Watchfolders"),
-                #     "icon": "folder_eye",
-                #     "link": reverse_lazy("admin:converter_watchfolder_changelist")
-                # },
+                {
+                    "title": _("Watchfolders"),
+                    "icon": "folder_eye",
+                    "link": reverse_lazy("admin:converter_watchfolder_changelist")
+                },
                 {
                     "title": _("Logs"),
                     "icon": "list_alt",
@@ -51,27 +51,34 @@ def custom_navigation(request):
             ]
         })
         
-    model_items = []
+    model_items, celery_beat = [], []
     for model, model_admin in admin.site._registry.items():
         app_label = model._meta.app_label
         model_name = model._meta.model_name
         
-        # Ignoramos modelos genéricos
-        if app_label in SECTION_SKIPS or model_name in SECTION_SKIPS:
-            continue
-
-        model_items.append({
-            "title": model._meta.verbose_name_plural.capitalize(),
-            "icon": "data_table", # Icono genérico para todos
-            "link": reverse_lazy(f"admin:{app_label}_{model_name}_changelist"),
-        })
-
-    # Si encontró modelos en tu app, creamos el apartado y los metemos dentro
-    if model_items:
-        navigation.append({
-            "title": _("Mis Modelos"),
-            "separator": True,
-            "items": model_items,
-        })
+        # Saltarme el auth, logs y watchfolders
+        if app_label == 'converter' and model_name not in SECTION_SKIPS:
+            model_items.append({
+                "title": model._meta.verbose_name_plural.capitalize(),
+                "icon": "data_table", # Icono genérico para todos
+                "link": reverse_lazy(f"admin:{app_label}_{model_name}_changelist"),
+            })
+        elif app_label not in SECTION_SKIPS and model_name not in SECTION_SKIPS:
+            celery_beat.append({
+                "title": model._meta.verbose_name_plural.capitalize(),
+                "icon": "timer",
+                "link": reverse_lazy(f"admin:{app_label}_{model_name}_changelist"),
+            })
+    
+    navigation.append({
+        "title": _("Modelos de CSV"),
+        "separator": True,
+        "items": model_items,
+    })
+    navigation.append({
+        "title": _("Programación de Intervalo"),
+        "separator": True,
+        "items": celery_beat,
+    })
 
     return navigation
