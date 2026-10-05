@@ -4,8 +4,19 @@ from django.conf import settings
 from django.http import HttpResponse
 from .tasks import *
 
+from django.db.models import Count
+from django.shortcuts import render
+
+from .models import ArbolDisperso
+from collections import defaultdict
+
+from django.db.models import Avg, Sum
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
+from .catalogo_graficos import obtener_catalogo_graficos
 from pathlib import Path
 
+import numpy as np
 
 # Create your views here
 # TODO: fix this function for the new loading csv system
@@ -34,3 +45,279 @@ def API_mostrar_formulario(request):
         'title': 'Subir Fichero CSV'
     }
     return render(request, 'converter/pruebas_csv.html', context)
+
+def pantalla_graficos(request):
+    return render(request, "graficos.html")
+
+
+@require_GET
+def catalogo_graficos(request):
+    catalogo = obtener_catalogo_graficos()
+
+    resultado = [
+        {
+            "id": nombre,
+            "etiqueta": configuracion["etiqueta"],
+            "campos": [
+                {
+                    "id": nombre_campo,
+                    **descripcion,
+                }
+                for nombre_campo, descripcion
+                in configuracion["campos"].items()
+            ],
+        }
+        for nombre, configuracion in catalogo.items()
+    ]
+
+    return JsonResponse({"modelos": resultado})
+
+AGREGACIONES = {
+    "media": Avg,
+    "suma": Sum,
+}
+
+@require_GET
+def datos_grafico(request):
+    modelo_id = request.GET.get("modelo")
+    campo_x = request.GET.get("x")
+    campo_y = request.GET.get("y")
+    tipo = request.GET.get("tipo", "bar")
+    agregacion = request.GET.get("agregacion", "media")
+
+    def error(mensaje):
+        return JsonResponse({"error": mensaje}, status=400)
+
+    catalogo = obtener_catalogo_graficos()
+    configuracion = catalogo.get(modelo_id)
+
+    if configuracion is None:
+        return error("Modelo no permitido.")
+
+    campos = configuracion["campos"]
+
+    if campo_x not in campos or campo_y not in campos:
+        return error("Atributos no permitidos.")
+
+    if tipo not in {"bar", "line", "scatter", "boxplot"}:
+        return error("Tipo de gráfico no permitido.")
+
+    info_x = campos[campo_x]
+    info_y = campos[campo_y]
+
+    if info_y["tipo"] != "numero":
+        return error("El atributo Y debe ser numérico.")
+
+    if tipo == "scatter":
+        if info_x["tipo"] != "numero":
+            return error("Dispersión necesita dos atributos numéricos.")
+    else:
+        if info_x["tipo"] != "grupo":
+            return error("Selecciona un atributo de agrupación para X.")
+
+        if tipo == "line" and not info_x.get("ordenado", False):
+            return error("Líneas necesita un atributo X con orden natural.")
+
+    modelo = configuracion["modelo"]
+
+    # Aplica aquí también los permisos y filtros propios de tu aplicación.
+    queryset = modelo.objects.all()
+
+    queryset = queryset.filter(**{
+        f"{campo_x}__isnull": False,
+        f"{campo_y}__isnull": False,
+    })
+
+    opcion = {
+        "tooltip": {"trigger": "item", "confine": True},
+        "grid": {
+            "left": 80,
+            "right": 110,
+            "top": 65,
+            "bottom": 75,
+            "containLabel": True,
+        },
+        "xAxis": {
+            "type": "value" if tipo == "scatter" else "category",
+            "name": info_x["etiqueta"],
+            "nameLocation": "middle",
+            "nameGap": 35,
+        },
+        "yAxis": {
+            "type": "value",
+            "name": info_y["etiqueta"],
+        },
+    }
+
+    aviso = ""
+
+    if tipo in {"bar", "line"}:
+        funcion = AGREGACIONES.get(agregacion)
+
+        if funcion is None:
+            return error("Agregación no permitida.")
+
+        filas = list(
+            queryset
+            .order_by()
+            .values(campo_x)
+            .annotate(resultado=funcion(campo_y))
+            .order_by(campo_x)[:101]
+        )
+
+        if len(filas) > 100:
+            return error("Hay más de 100 grupos. Reduce la consulta.")
+
+        if not filas:
+            return error("No hay datos para esta selección.")
+
+        opcion["xAxis"]["data"] = [
+            str(fila[campo_x]) for fila in filas
+        ]
+
+        opcion["series"] = [{
+            "name": f"{agregacion.capitalize()} de {info_y['etiqueta']}",
+            "type": tipo,
+            "data": [float(fila["resultado"]) for fila in filas],
+        }]
+
+    else:
+        # Límite explícito: no se representa una muestra sesgada
+        # ni se calculan cuartiles sobre datos truncados.
+        filas = list(
+            queryset
+            .order_by(campo_x, "pk")
+            .values_list(campo_x, campo_y)[:50001]
+        )
+
+        if len(filas) > 50000:
+            return error(
+                "La selección supera 50.000 registros. "
+                "Añade filtros antes de representarla."
+            )
+
+        if not filas:
+            return error("No hay datos para esta selección.")
+
+        if tipo == "scatter":
+            opcion["series"] = [{
+                "name": info_y["etiqueta"],
+                "type": "scatter",
+                "symbolSize": 5,
+                "itemStyle": {"opacity": 0.5},
+                "data": [
+                    [float(x), float(y)] for x, y in filas
+                ],
+            }]
+
+        else:
+            grupos = defaultdict(list)
+
+            for x, y in filas:
+                grupos[str(x)].append(float(y))
+
+            if len(grupos) > 100:
+                return error("Hay más de 100 grupos. Reduce la consulta.")
+
+            etiquetas = []
+            cajas = []
+            atipicos = []
+
+            for etiqueta, valores in grupos.items():
+                array = np.asarray(valores, dtype=float)
+                array = array[np.isfinite(array)]
+
+                if array.size == 0:
+                    continue
+
+                indice = len(etiquetas)
+                etiquetas.append(etiqueta)
+
+                q1, mediana, q3 = np.percentile(array, [25, 50, 75])
+                rango = q3 - q1
+                limite_inferior = q1 - 1.5 * rango
+                limite_superior = q3 + 1.5 * rango
+
+                interiores = array[
+                    (array >= limite_inferior)
+                    & (array <= limite_superior)
+                ]
+
+                inferior = float(interiores.min())
+                superior = float(interiores.max())
+
+                cajas.append([
+                    inferior,
+                    float(q1),
+                    float(mediana),
+                    float(q3),
+                    superior,
+                ])
+
+                exteriores = array[
+                    (array < limite_inferior)
+                    | (array > limite_superior)
+                ]
+
+                atipicos.extend(
+                    [indice, float(valor)] for valor in exteriores
+                )
+
+            if not cajas:
+                return error("No hay valores numéricos válidos.")
+
+            opcion["xAxis"]["data"] = etiquetas
+
+            opcion["series"] = [
+                {
+                    "name": "Distribución",
+                    "type": "boxplot",
+                    "data": cajas,
+                    "boxWidth": [25, 70],
+                    "itemStyle": {
+                        "color": "#bfdbfe",
+                        "borderColor": "#2563eb",
+                        "borderWidth": 2,
+                    },
+                },
+                {
+                    "name": "Valores atípicos",
+                    "type": "scatter",
+                    "data": atipicos,
+                    "symbolSize": 4,
+                    "itemStyle": {
+                        "color": "#f97316",
+                        "opacity": 0.5,
+                    },
+                },
+            ]
+
+            # Zoom inicial calculado según los bigotes.
+            inferior = min(caja[0] for caja in cajas)
+            superior = max(caja[4] for caja in cajas)
+            margen = max(
+                (superior - inferior) * 0.1,
+                abs(superior) * 0.01,
+                0.01,
+            )
+
+            opcion["dataZoom"] = [{
+                "type": "slider",
+                "yAxisIndex": 0,
+                "orient": "vertical",
+                "right": 15,
+                "filterMode": "none",
+                "rangeMode": ["value", "value"],
+                "startValue": inferior - margen,
+                "endValue": superior + margen,
+            }]
+
+            aviso = (
+                "Vista ampliada alrededor de los bigotes. "
+                "Los atípicos fuera del intervalo siguen en los datos."
+            )
+
+    return JsonResponse({
+        "opcion": opcion,
+        "aviso": aviso,
+    })

@@ -5,5 +5,10 @@ app_name = 'converter'
 
 urlpatterns = [
     path("subir_csv/", views.API_mostrar_formulario, name="subir_csv"),
-    path("converter_csv/", views.API_procesar_csv, name="converter_csv")
+    path("converter_csv/", views.API_procesar_csv, name="converter_csv"),
+    #path("estadisticas/", views.estadisticas, name="estadisticas"),
+    #path("get_ventas_por_años/", views.get_ventas_year, name="ventas_por_años"),
+    path("graficos/", views.pantalla_graficos, name="pantalla_graficos"),
+    path("api/graficos/catalogo/",views.catalogo_graficos,name="catalogo_graficos"),
+    path("api/graficos/", views.datos_grafico, name="datos_grafico"),
 ]
