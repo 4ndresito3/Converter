@@ -11,6 +11,7 @@ from .models import ArbolDisperso
 from collections import defaultdict
 
 from django.db.models import Avg, Sum
+from django.core.paginator import Paginator, EmptyPage
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 from .catalogo_graficos import obtener_catalogo_graficos
@@ -81,6 +82,77 @@ AGREGACIONES = {
     "media": Avg,
     "suma": Sum,
 }
+
+@require_GET
+def API_datos_tabla(request):
+    def error(mensaje):
+        return JsonResponse({"error": mensaje}, status=400)
+
+    modelo_id = request.GET.get("modelo", "").strip().lower()
+    columna_1 = request.GET.get("columna1")
+    columna_2 = request.GET.get("columna2")
+
+    # Convertir los parámetros de texto a enteros.
+    try:
+        numero_pagina = int(request.GET.get("pagina", "1"))
+        tamano_pagina = int(request.GET.get("tamano_pagina", "100"))
+    except (TypeError, ValueError):
+        return error("La página y el tamaño deben ser números enteros.")
+
+    if numero_pagina < 1:
+        return error("La página debe ser un entero positivo.")
+
+    if not 100 <= tamano_pagina <= 1000:
+        return error("El tamaño de página debe estar entre 100 y 1000.")
+
+    # Validar el modelo.
+    catalogo = obtener_catalogo_graficos()
+    configuracion = catalogo.get(modelo_id)
+
+    if configuracion is None:
+        return error("El modelo seleccionado no está disponible.")
+
+    # Validar las columnas.
+    campos_disponibles = configuracion["campos"]
+
+    if (
+        columna_1 not in campos_disponibles
+        or columna_2 not in campos_disponibles
+    ):
+        return error("Las columnas seleccionadas no están disponibles.")
+
+    modelo = configuracion["modelo"]
+    campos = list(dict.fromkeys([columna_1, columna_2]))
+
+    queryset = (
+        modelo.objects
+        .order_by("pk")
+        .values(*campos)
+    )
+
+    paginador = Paginator(queryset, tamano_pagina)
+
+    try:
+        pagina = paginador.page(numero_pagina)
+    except EmptyPage:
+        return error("La página solicitada no existe.")
+
+    return JsonResponse({
+        "columnas": [
+            {
+                "id": campo,
+                "etiqueta": campos_disponibles[campo]["etiqueta"],
+            }
+            for campo in campos
+        ],
+        "filas": list(pagina.object_list),
+        "pagina": pagina.number,
+        "tamano_pagina": tamano_pagina,
+        "total_paginas": paginador.num_pages,
+        "total_registros": paginador.count,
+        "hay_anterior": pagina.has_previous(),
+        "hay_siguiente": pagina.has_next(),
+    })
 
 @require_GET
 def datos_grafico(request):
