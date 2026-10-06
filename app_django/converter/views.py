@@ -53,7 +53,11 @@ def API_mostrar_formulario(request):
     return render(request, 'converter/pruebas_csv.html', context)
 
 def pantalla_graficos(request):
-    return render(request, "graficos.html")
+    context = {
+        **site.each_context(request),
+        'title': 'Gráficos'
+    }
+    return render(request, "converter/visualizador_datos.html",context)
 
 
 @require_GET
