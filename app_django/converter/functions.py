@@ -227,6 +227,11 @@ def crear_identificadores_en_lote(codigos):
 
     return identificadores
 
+def get_valor_default(campo):
+    if isinstance(campo, models.CharField):
+        return '-'
+    return -1
+
 def cargar_csv(file_csv,modelo,year):
     data_frame = parsear_csv(file_csv)
     data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
@@ -251,7 +256,7 @@ def cargar_csv(file_csv,modelo,year):
             codigo = str(linea["Identificador"]).strip()
             datos_modelo = {
                 campo: (
-                    0
+                    get_valor_default(campo)
                     if campo in modelo.get_atributos_incoherentes()
                     else convertir_booleano_encuesta(linea[campo])
                     if campo in campos_booleanos
