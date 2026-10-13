@@ -1,5 +1,7 @@
 from django.db import models
+from django.utils.safestring import mark_safe
 from django.core.validators import MinValueValidator, MaxValueValidator
+from .functions import get_all_models
 
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
@@ -10,6 +12,14 @@ class WatchFolder(models.Model):
     ruta = models.CharField(max_length = 255, verbose_name= "Ruta")
     nombre = models.CharField(max_length = 25, verbose_name= "Nombre watch folder")
 
+class Parametro(models.Model):
+    modelo = models.CharField(max_length=255, choices=get_all_models,verbose_name = "Modelo al que referencia")
+    display = models.JSONField(default = dict)
+    filtros = models.JSONField(default = dict, help_text=mark_safe(
+            "Indica qué campos se pueden filtrar y con qué operador.<br>"
+            "<b>Modos permitidos:</b> <code>exact, iexact, contains, icontains, in, gt, gte, lt, lte, startswith, istartswith, endswith, iendswith, isnull, range</code>.<br>"
+            "<b>Ejemplo de uso:</b> <code>{\"nombre_campo\": {\"filtrar\": true, \"modo\": \"icontains\"}}</code>"
+        ))
 
 class Provincias(models.TextChoices):
     AZUAY = '01', 'AZUAY'

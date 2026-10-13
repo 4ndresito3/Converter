@@ -21,8 +21,6 @@ import numpy as np
 
 from .models import WatchFolder
 
-# Create your views here
-# TODO: fix this function for the new loading csv system
 def API_cargar_csv(request):
     files_csv = request.FILES.getlist("file")
 
@@ -51,6 +49,23 @@ def API_mostrar_formulario(request):
         'title': 'Subir Fichero CSV'
     }
     return render(request, 'converter/pruebas_csv.html', context)
+
+def API_auto_parametro_completo(request, app_label, model_name):
+    try:
+        ModeloRef = apps.get_model(app_label, model_name)
+        
+        display_data = {field.name: True for field in ModeloRef._meta.get_fields()}
+        filtros_data = {
+            field.name: {"filtrar": True, "modo": ""} 
+            for field in ModeloRef._meta.get_fields()
+        }
+        
+        return JsonResponse({
+            "display": display_data,
+            "filtros": filtros_data
+        })
+    except LookupError:
+        return JsonResponse({"error": "Modelo no encontrado"}, status=404)
 
 def pantalla_graficos(request):
     context = {

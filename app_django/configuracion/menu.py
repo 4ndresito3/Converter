@@ -6,7 +6,7 @@ SECTION_SKIPS = [
     # App labels
     'auth',
     # Models
-    'log', 'watchfolder'
+    'log', 'watchfolder', 'parametro'
 ]
 
 def custom_navigation(request):
@@ -48,6 +48,11 @@ def custom_navigation(request):
                     "icon": "list_alt",
                     "link": reverse_lazy("admin:converter_log_changelist")
                 },
+                {
+                    "title": _("Parámetros"),
+                    "icon": "settings",
+                    "link": reverse_lazy("admin:converter_parametro_changelist")
+                }
             ]
         })
         

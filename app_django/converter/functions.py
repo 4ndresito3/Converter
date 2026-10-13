@@ -273,3 +273,26 @@ def cargar_csv(file_csv,modelo,year):
                 )
             )
         modelo.objects.bulk_create(modelos_crear, batch_size=tamano_bulk)
+
+def get_all_filtros():
+    from django.db.models import Lookup
+    
+    nombres = set()
+    for modelo in apps.get_models():
+        for campo in modelo._meta.get_fields():
+            if not hasattr(campo, "get_lookups"):
+                continue
+
+            for nombre, clase in campo.get_lookups().items():
+                if issubclass(clase, Lookup):
+                    nombres.add(nombre)
+
+    return [(nombre, nombre) for nombre in sorted(nombres)]
+
+def get_all_models():
+    from django.apps import apps
+    modelos = list(apps.get_app_config('converter').get_models())
+    modelos_a_excluir = ['Parametro', 'WatchFolder', 'Log', 'Estrato', 'Segmento', 'Canton', 'Parroquia', 'Identificador']
+    modelos_filtrados = [m for m in modelos if m.__name__ not in modelos_a_excluir]
+    
+    return [(modelo.__name__, modelo.__name__) for modelo in modelos_filtrados]

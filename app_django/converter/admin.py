@@ -11,6 +11,12 @@ class LogAdmin(admin.ModelAdmin):
 class WatchFolderAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in WatchFolder._meta.fields]
 
+@register(Parametro)
+class ParametroAdmin(admin.ModelAdmin):
+    class Media:
+        js = ("js/modelo_parametro.js",)
+    list_display = [atrib.name for atrib in Parametro._meta.fields] #+ [atrib.name for atrib in FiltroParametro._meta.fields]
+
 @register(ArbolDisperso)
 class ArbolDispersoAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in ArbolDisperso._meta.fields]
