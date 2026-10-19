@@ -1,0 +1,134 @@
+{% extends "admin/change_list.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+    <link rel="stylesheet" href="{% static 'css/filtros.css' %}">
+    {{ block.super }}
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block object-tools %}
+    {{ block.super }}
+    
+    <ul class="object-tools">
+        <li>
+            <a href="#" onclick="openFilterMenu(); return false;"class="addlink" style="background-color: #81f600;">
+                Abrir Popup
+            </a>
+        </li>
+    </ul>
+{% endblock %}
+
+{% block footer %}
+{{ block.super }}
+<div id="popupOverlay" class="hidden backdrop-blur-xs" style="width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; justify-content: center; align-items: center;"> <!-- Fondo del overlay -->
+    <div id="popupContent" style="min-width: 30%; max-height: 70vh; background: white; padding: 20px; display: flex; flex-direction: column;"> 
+        <div> 
+            <h1>Filtro de Modelo</h1>
+        </div>
+        <hr style="margin: 10px 0;"/>
+        <form action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+            
+            <div id="checkboxContainer" style="flex-grow: 1; overflow-y: auto; padding-right: 10px;"> 
+                <!-- Los checkboxes generados por jQuery irán aquí -->
+            </div>
+            <hr style="margin: 10px 0;"/>
+            <div style="flex-shrink: 0;"> 
+                <ul class="buttonContainer">
+                    <li class="popupButton danger" onclick="closeFilterMenu(); return false;">Cerrar</li>
+                    <li class="popupButton"><input type="submit" value="Filtrar" /></li>
+                </ul>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Start of JS
+    const app = "{{ opts.app_label }}"
+    const model = "{{ opts.model_name }}"
+
+    // Init at start of page
+    // TODO: Set logic for refreshment of data
+    $(document).ready( () => {
+        fetchData();
+    });
+    
+    // Function definition
+    function openFilterMenu(){
+        $("#popupOverlay").removeClass('hidden').css('display', 'flex');
+        renderizarCheckboxes();
+    }
+    
+    function closeFilterMenu(){
+        $("#popupOverlay").addClass('hidden').css('display', 'none');
+    }
+
+    function setItemFiltro(data){
+        localStorage.setItem(`filtros_${model}`, data);
+    }
+
+    function getItemFiltro(){
+        return localStorage.getItem(`filtros_${model}`);
+    }
+    /*
+    function toggleFilterModal() {
+        if ($modal.hasClass('hidden')) {
+            $modal.removeClass('hidden').css('display', 'flex');
+        } else {
+            $modal.addClass('hidden').css('display', 'none');
+        }
+    }
+    */
+    function fetchData(){
+        fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
+        .then(response => response.json())
+        .then(data => {
+            localStorage.setItem(`display_${model}`, JSON.stringify(data.display));
+            setItemFiltro(JSON.stringify(data.filtros));
+        }).catch(error => {
+            console.error("Hubo un problema al conseguir los atributos: ", error);
+        });
+    }
+
+    function renderizarCheckboxes() {
+        const filtrosGuardados = getItemFiltro();
+        if (!filtrosGuardados) return; 
+
+        const filtros = JSON.parse(filtrosGuardados);
+        const $container =$('#checkboxContainer');
+
+        $container.empty();
+
+        $.each(filtros, function(nombreCampo, configuracion) {
+            const nombreLimpio = nombreCampo.replace(/_/g, ' ');
+
+            const checkboxHTML = `
+                <div class="flex items-center mb-2">
+                    <input type="checkbox" 
+                        id="check_${nombreCampo}" 
+                        data-campo="${nombreCampo}"
+                        class="mr-2 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        ${configuracion.filtrar ? 'checked' : ''}>
+                    <label for="check_${nombreCampo}" class="text-sm font-medium text-gray-700 capitalize">
+                        ${nombreLimpio}
+                    </label>
+                </div>
+            `;
+            $container.append(checkboxHTML);
+        });
+    }
+
+    // Event Listeners
+    $(document).on('mousedown', function(event) {
+        const $modal = $('#popupOverlay');
+        if (!$modal.hasClass('hidden') && $(event.target).is("#popupOverlay")) {
+            closeFilterMenu();
+        }
+    });
+</script>
+{% endblock %}

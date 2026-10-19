@@ -1,0 +1,20 @@
+#popupOverlay {
+    z-index: 9999;
+    background-color: rgba(57, 69, 87, 0.8);
+}
+
+.buttonContainer {
+    display: flex;
+    justify-content: space-between;
+}
+
+.popupButton {
+    color: white;
+    background-color: rgb(22, 186, 0);
+    padding: 10px;
+    cursor: pointer;
+}
+
+.danger {
+    background-color: rgb(197, 0, 0);
+}
