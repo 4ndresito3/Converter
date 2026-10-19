@@ -1,6 +1,8 @@
 from django.contrib import admin
 
 class ReadOnlyModelAdmin(admin.ModelAdmin):
+    change_list_template = "admin/custom_change_list.html"
+    
     def has_add_permission(self, request):
         return False
 

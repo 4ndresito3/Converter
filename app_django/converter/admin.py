@@ -2,7 +2,7 @@ from unfold import admin
 from django.contrib.admin import register, site
 from .models import *
 from .core.admin_overrides import *
-from .core.admin import ReadOnlyModelAdmin
+from .core.admin_base import ReadOnlyModelAdmin
 
 @register(Log)
 class LogAdmin(ReadOnlyModelAdmin):
