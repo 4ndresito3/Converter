@@ -55,7 +55,9 @@
     // Init at start of page
     // TODO: Set logic for refreshment of data
     $(document).ready( () => {
-        fetchData();
+        if (!getItemFiltro()){
+            fetchData();
+        }
     });
     
     // Function definition
@@ -130,5 +132,22 @@
             closeFilterMenu();
         }
     });
+
+    $('#checkboxContainer').on('change', 'input[type="checkbox"]', function() {
+        const nombreCampo = $(this).data('campo');
+        const estaMarcado = $(this).is(':checked');
+
+        const filtrosGuardados = getItemFiltro();
+        if (filtrosGuardados) {
+            const filtros = JSON.parse(filtrosGuardados);
+
+            if (filtros[nombreCampo]) {
+                filtros[nombreCampo].filtrar = estaMarcado;
+            }
+
+            setItemFiltro(JSON.stringify(filtros));
+        }
+    });
+
 </script>
 {% endblock %}
