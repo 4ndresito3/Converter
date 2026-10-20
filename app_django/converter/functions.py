@@ -7,6 +7,7 @@ import pandas as pd
 
 # FUNCTIONS GO HERE #
 def loggear(tipo, mensaje):
+    from .models import Log
     Log.objects.create(tipo=tipo, mensaje=mensaje)
 
 def csv_detection(file_name):

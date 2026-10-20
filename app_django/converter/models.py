@@ -6,7 +6,7 @@ from .functions import get_all_models
 class Log(models.Model):
     fecha = models.DateTimeField(auto_now_add = True)
     tipo = models.CharField(max_length=10)
-    mensaje = models.CharField(max_length=255)
+    mensaje = models.TextField()
 
 class WatchFolder(models.Model):
     ruta = models.CharField(max_length = 255, verbose_name= "Ruta")
