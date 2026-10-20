@@ -249,7 +249,7 @@
         if (!filtrosGuardados) return;
 
         $.ajax({
-                url : '{% url "converter:auto_parametro" opts.app_label opts.model_name %}'
+                url : '{% url "converter:auto_parametro" opts.app_label opts.model_name %}',
                 data : JSON.stringify(filtrosGuardados), 
                 method : 'post',
                 dataType : 'json',
