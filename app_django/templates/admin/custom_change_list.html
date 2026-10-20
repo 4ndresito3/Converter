@@ -70,6 +70,13 @@
         $("#popupOverlay").addClass('hidden').css('display', 'none');
     }
 
+    function showModes(modo){
+        $(modo).removeClass('hidden').css('display', 'block');
+    }
+    
+    function hideModes(modo){
+        $(modo).addClass('hidden').css('display', 'none');
+    }
     function setItemFiltro(data){
         localStorage.setItem(`filtros_${model}`, data);
     }
@@ -108,9 +115,13 @@
 
         $.each(filtros, function(nombreCampo, configuracion) {
             const nombreLimpio = nombreCampo.replace(/_/g, ' ');
+            let tipo;
+            let modos;
+            tipo = configuracion.tipo;
+            modos = obtenerModoTipo(tipo);
 
             const checkboxHTML = `
-                <div class="flex items-center mb-2">
+                <div class="filtro-fila">
                     <input type="checkbox" 
                         id="check_${nombreCampo}" 
                         data-campo="${nombreCampo}"
@@ -119,10 +130,57 @@
                     <label for="check_${nombreCampo}" class="text-sm font-medium text-gray-700 capitalize">
                         ${nombreLimpio}
                     </label>
+                    <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
+                    </select>
+                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}"placeholder="Introduzca un valor" class = "filtro-select">
+                    
                 </div>
-            `;
+            `; 
             $container.append(checkboxHTML);
+            if (modos.length > 0) {
+                modos.forEach(modo => {
+                    $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(modo));  
+                });
+                if (modos.includes(configuracion.modo)) {
+                    $(`#modo_${nombreCampo}`).val(configuracion.modo);
+                }
+                $(`#valor_${nombreCampo}`).val(configuracion.valor ?? "");
+                configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
+                configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
+            } else {
+                hideModes(`#modo_${nombreCampo}`);
+                hideModes(`#valor_${nombreCampo}`);
+            }
+
         });
+    }
+
+    function obtenerModoTipo(tipo) {
+        switch (tipo) {
+            case "IntegerField":
+            case "BigIntegerField":
+            case "SmallIntegerField":
+            case "PositiveIntegerField":
+            case "PositiveSmallIntegerField":
+            case "PositiveBigIntegerField":
+            case "FloatField":
+            case "DecimalField":
+                return [">", "<", "=", "!=", ">=", "<="];
+
+            case "BooleanField":
+                return ["=", "!="];
+
+            case "CharField":
+            case "TextField":
+                return ["contains", "icontains", "=", "!="];
+
+            case "DateField":
+            case "DateTimeField":
+                return [">", "<", "=", "!=", ">=", "<="];
+
+            default:
+                return [];
+        }
     }
 
     // Event Listeners
@@ -142,12 +200,50 @@
             const filtros = JSON.parse(filtrosGuardados);
 
             if (filtros[nombreCampo]) {
+                if (obtenerModoTipo(filtros[nombreCampo].tipo).length > 0) {
+                    estaMarcado ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
+                    estaMarcado ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
+                }
                 filtros[nombreCampo].filtrar = estaMarcado;
             }
 
             setItemFiltro(JSON.stringify(filtros));
         }
     });
+
+    function guardarModoValor(nombreCampo) {
+        const filtrosGuardados = getItemFiltro();
+        if (!filtrosGuardados) return;
+
+        const filtros = JSON.parse(filtrosGuardados);
+        if (!filtros[nombreCampo]) return;
+
+        const tipoFiltro = $(`#modo_${nombreCampo}`).val();
+        const valor = $(`#valor_${nombreCampo}`).val();
+
+        filtros[nombreCampo].modo = tipoFiltro;
+        filtros[nombreCampo].valor = valor;
+
+        setItemFiltro(JSON.stringify(filtros));
+    }
+
+
+    $("#checkboxContainer").on(
+        "input",
+        'input[type="text"]',
+        function() {
+            guardarModoValor($(this).data("campo"));
+        }
+    );
+
+    $("#checkboxContainer").on(
+        "change",
+        "select",
+        function() {
+            guardarModoValor($(this).data("campo"));
+        }
+    );
+
 
 </script>
 {% endblock %}

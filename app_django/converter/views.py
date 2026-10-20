@@ -56,7 +56,7 @@ def API_auto_parametro_completo(request, app_label, model_name):
         
         display_data = {field.name: True for field in ModeloRef._meta.get_fields()}
         filtros_data = {
-            field.name: {"filtrar": True, "modo": ""} 
+            field.name: {"filtrar": True, "modo": "", "tipo": field.__class__.__name__, "valor": ""} 
             for field in ModeloRef._meta.get_fields()
         }
         
