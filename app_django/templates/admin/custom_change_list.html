@@ -32,7 +32,7 @@
         </div>
         <hr style="margin: 10px 0;"/>
         <form action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
-            
+            {% csrf_token %}
             <div id="checkboxContainer" style="flex-grow: 1; overflow-y: auto; padding-right: 10px;"> 
                 <!-- Los checkboxes generados por jQuery irán aquí -->
             </div>
@@ -247,28 +247,29 @@
     function filtrarDatos(){
         const filtrosGuardados = getItemFiltro();
         if (!filtrosGuardados) return;
-
         $.ajax({
-                url : '{% url "converter:auto_parametro" opts.app_label opts.model_name %}',
-                data : JSON.stringify(filtrosGuardados), 
+                url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
+                data : JSON.stringify(JSON.parse(filtrosGuardados)),
+                contentType: "application/json",
                 method : 'post',
+                headers: {"X-CSRFToken": $("[name=csrfmiddlewaretoken]").val()},
                 dataType : 'json',
                 success : function(response){
-                       // TODO: actualizar la tabla para mostrar los nuevos datos
+                        // TODO: actualizar la tabla para mostrar los nuevos datos
+                        console.log(response);
+                        alert("+99999 social score");
                 },
                 error: function(error){
-                       //codigo error
+                        //codigo error
+                        alert("Ding ding ding! Dummy detected!!111!!!!!!!1!!!!!111!1");
                 }
         });
     }
 
-    $("#filterButton").on(
-        "submit",
-        "select",
-        function() {
-            guardarModoValor($(this).data("campo"));
-        }
-    );
+    $("form").on("submit", (e) => {
+        e.preventDefault();
+        filtrarDatos();
+    });
 
 
 </script>
