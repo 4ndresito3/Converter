@@ -427,19 +427,8 @@ def API_aplicar_filtros(request,app_label, model_name):
             _,modeloRef = get_atributos(model_name,app_label)
             if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
 
-            data = json.load(request.body)
-            #   {
-            #       "filtros": [
-            #           {
-            #               "atributo": "whatever",
-            #               "modo": "whatever",
-            #               "tipo" : "whatever",
-            #               "valor" : "whatever"
-            #           }
-            #       ]
-            #   }
-            filtros = data.get("filtros")
-
+            data = json.loads(request.body)
+            
             operadores = {
                 "=": "exact",
                 "!=": "exact",
@@ -458,8 +447,7 @@ def API_aplicar_filtros(request,app_label, model_name):
             query_set = modeloRef.objects.all()
 
             # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
-            for filtro in filtros:
-                atributo = filtro.get("atributo")
+            for atributo, filtro in data.items():
                 modo = filtro.get("modo")
                 valor = filtro.get("valor")
 
