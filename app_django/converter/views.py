@@ -13,11 +13,12 @@ from collections import defaultdict
 from django.db.models import Avg, Sum
 from django.core.paginator import Paginator, EmptyPage
 from django.http import JsonResponse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET,require_POST
 from .catalogo_graficos import obtener_catalogo_graficos
 from pathlib import Path
 
 import numpy as np
+import json
 
 from .models import WatchFolder
 
@@ -417,3 +418,122 @@ def datos_grafico(request):
         "opcion": opcion,
         "aviso": aviso,
     })
+
+
+@require_POST
+def API_aplicar_filtros(request,app_label, model_name):
+    if request.method == 'POST':
+        try:
+            _,modeloRef = get_atributos(model_name,app_label)
+            if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
+
+            data = json.load(request.body)
+            #   {
+            #       "filtros": [
+            #           {
+            #               "atributo": "whatever",
+            #               "modo": "whatever",
+            #               "tipo" : "whatever",
+            #               "valor" : "whatever"
+            #           }
+            #       ]
+            #   }
+            filtros = data.get("filtros")
+
+            operadores = {
+                "=": "exact",
+                "!=": "exact",
+                ">": "gt",
+                ">=": "gte",
+                "<": "lt",
+                "<=": "lte",
+                "contains": "contains",
+                "icontains": "icontains",
+            }
+            campos = [
+                field.name
+                for field in modeloRef._meta.concrete_fields
+            ]
+
+            query_set = modeloRef.objects.all()
+
+            # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
+            for filtro in filtros:
+                atributo = filtro.get("atributo")
+                modo = filtro.get("modo")
+                valor = filtro.get("valor")
+
+                if not atributo or valor is None or valor == "":
+                    continue
+
+                if atributo not in campos or modo not in operadores:
+                    return JsonResponse(
+                        {"error": "Atributo u operador no válido"},
+                        status=400,
+                    )
+
+                condicion = {
+                    f"{atributo}__{operadores[modo]}": valor
+                }
+
+                if modo == "!=":
+                    query_set = query_set.exclude(**condicion)
+                else:
+                    query_set = query_set.filter(**condicion)
+
+            filas = list(query_set.order_by("pk").values(*campos))
+
+            datos_filtrados = {
+                campo: [fila[campo] for fila in filas]
+                for campo in campos
+            }
+
+            return JsonResponse({"datos": datos_filtrados})
+
+        except json.JSONDecodeError:
+            return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
+    return JsonResponse({"status": "error" , "message": "Método no permitido"}, status = 405)
+
+
+## Ignorar de momento
+@require_POST
+def API_operaciones(request):
+    if request.method == 'POST':
+        try: # ¿me pasan otra vez el modelo y la tabla o los datos en formato JSON?
+            #voy a asumir que me vuelven a pasar todo
+            modelo = request.GET.get("modelo")
+            _,modeloRef = get_atributos(modelo)
+            if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
+
+            data = json.load(request.body)
+            #   {
+            #       "filtros": [
+            #           {
+            #               "atributo": "whatever",
+            #               "modos": "whatever1,whatever2",
+            #               "operacion": ""
+            #           }
+            #       ],
+            #       
+            #   }
+            datos = data.get("filtros")
+            resultado_final = list
+            for dato in datos:
+                atributo = dato["atributo"]
+                modos = dato["modos"].split(",")
+                operacion = dato["operacion"]
+                # ¿se puede aplicar todos los modos a la vez?
+                for modo in modos:
+                    query_set = modeloRef.objects.exclude(-1,"-").filter(atributo = "f{modo}")
+                campos = query_set.objects.values_list(atributo,flat=True)
+                cont = 0
+                for campo in campos:
+                    # de momento, haré sólo suma y media
+                    total += campo
+                    cont += 1
+                if operacion == "Media":
+                    total = total/cont
+                resultado_final.append([atributo,total])
+        except:
+            return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
+    return JsonResponse({"status": "error" , "message": "Método no permitido"}, status = 405)

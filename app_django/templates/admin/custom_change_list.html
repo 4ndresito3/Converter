@@ -40,7 +40,7 @@
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
                     <li class="popupButton danger" onclick="closeFilterMenu(); return false;">Cerrar</li>
-                    <li class="popupButton"><input type="submit" value="Filtrar" /></li>
+                    <li class="popupButton"><input type="submit" id="filterButton" value="Filtrar" /></li>
                 </ul>
             </div>
         </form>
@@ -238,6 +238,32 @@
 
     $("#checkboxContainer").on(
         "change",
+        "select",
+        function() {
+            guardarModoValor($(this).data("campo"));
+        }
+    );
+
+    function filtrarDatos(){
+        const filtrosGuardados = getItemFiltro();
+        if (!filtrosGuardados) return;
+
+        $.ajax({
+                url : '{% url "converter:auto_parametro" opts.app_label opts.model_name %}'
+                data : JSON.stringify(filtrosGuardados), 
+                method : 'post',
+                dataType : 'json',
+                success : function(response){
+                       // TODO: actualizar la tabla para mostrar los nuevos datos
+                },
+                error: function(error){
+                       //codigo error
+                }
+        });
+    }
+
+    $("#filterButton").on(
+        "submit",
         "select",
         function() {
             guardarModoValor($(this).data("campo"));

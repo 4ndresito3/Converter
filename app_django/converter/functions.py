@@ -1,6 +1,7 @@
 from .models import *
 from django.apps import apps
 from django.db import transaction
+from django.http import JsonResponse
 import pandas as pd
 
 
@@ -296,3 +297,10 @@ def get_all_models():
     modelos_filtrados = [m for m in modelos if m.__name__ not in modelos_a_excluir]
     
     return [(modelo.__name__, modelo.__name__) for modelo in modelos_filtrados]
+
+def get_atributos(modelo,app_label):
+    try:
+        ModeloRef = apps.get_model(app_label,modelo)
+        return ModeloRef._meta.get_fields(),ModeloRef
+    except LookupError:
+        return "error"
