@@ -222,6 +222,7 @@
                         console.log(datos);
                         alert("+99999 social score");
                         cargarObjetos(datos);
+                        actualizarPaginador(response.paginacion);
                 },
                 error: function(error){
                         //codigo error
@@ -230,6 +231,61 @@
         });
     }
 
+    function actualizarPaginador(meta) {
+        const actual = meta.actual;
+        const totalPaginas = meta.total_paginas;
+        
+        // 1. Algoritmo para calcular qué números de página mostrar
+        let paginas = new Set();
+        paginas.add(1); // Siempre mostramos la primera
+        paginas.add(totalPaginas); // Siempre mostramos la última
+        
+        // Mostramos 2 páginas por debajo y 2 por encima de la actual
+        for (let i = Math.max(1, actual - 2); i <= Math.min(totalPaginas, actual + 2); i++) {
+            paginas.add(i);
+        }
+        
+        // Convertimos a array y ordenamos numéricamente
+        const paginasArray = Array.from(paginas).sort((a, b) => a - b);
+        
+        // 2. Construimos el HTML del paginador
+        let paginatorHtml = `<div class="flex flex-row grow items-center lg:h-[64px] container mx-auto">`;
+        
+        let previo = 0;
+        paginasArray.forEach(p => {
+            // Si hay un salto mayor a 1 entre el número anterior y el actual, ponemos "..."
+            if (previo > 0 && p - previo > 1) {
+                paginatorHtml += `<span onclick="cambiarPagina(preguntarPagina()); return false;" class="px-1" style="cursor:pointer;">...</span>`;
+            }
+            
+            if (p === actual) {
+                // Página actual (resaltada, sin enlace)
+                paginatorHtml += `<span class="px-2 py-1 text-primary-600 dark:text-primary-500 font-bold bg-base-100 dark:bg-base-800 rounded">${p}</span>`;
+            } else {
+                // Páginas clicables
+                paginatorHtml += `<a href="#" onclick="cambiarPagina(${p}); return false;" class="px-2 py-1 hover:bg-base-200 dark:hover:bg-base-700 hover:text-gray-900 dark:hover:text-gray-100 rounded transition-colors">${p}</a>`;
+            }
+            previo = p;
+        });
+        
+        // 3. Añadimos el recuento total al final, al estilo clásico de Django
+        paginatorHtml += `<span class="ml-2 font-normal text-gray-400 dark:text-gray-500">- ${meta.total_registros} registros</span>`;
+        paginatorHtml += `</div>`;
+
+        // 4. Inyectamos en el contenedor (asegúrate de que el selector sea el correcto para tu footer)
+        $('.grow.container').html(paginatorHtml);
+    }
+
+    function preguntarPagina(){
+        return +prompt("Ingrese la página a saltar")
+    }
+
+    // Nueva función para ejecutar el cambio de página
+    function cambiarPagina(nuevaPagina) {
+        pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
+        filtrarDatos();       // Vuelve a pedir los datos por AJAX
+    }
+        
     function cargarObjetos(datos) {
         const columnas = Object.keys(datos);
         if (columnas.length === 0) return;
@@ -316,8 +372,9 @@
     );
 
 
-    $("form").on("submit", (e) => {
+    $("form").off("submit").on("submit", (e) => {
         e.preventDefault();
+        pagina = 1;
         filtrarDatos();
     });
 
