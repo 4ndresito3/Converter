@@ -439,8 +439,8 @@ def API_aplicar_filtros(request,app_label, model_name):
                 ">=": "gte",
                 "<": "lt",
                 "<=": "lte",
-                "contains": "contains",
-                "icontains": "icontains",
+                "in range": "range",
+                "contains": "icontains",
             }
             campos = [
                 field.name
@@ -472,7 +472,7 @@ def API_aplicar_filtros(request,app_label, model_name):
                     )
 
                 condicion = {
-                    f"{atributo}__{operadores[modo]}": valor
+                    f"{atributo}__{operadores[modo]}": (valor if operadores[modo] != "range" else [item.strip() for item in str(valor).split(",")]) 
                 }
 
                 if modo == "!=":

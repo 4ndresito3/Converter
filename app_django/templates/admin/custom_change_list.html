@@ -166,18 +166,16 @@
             case "PositiveBigIntegerField":
             case "FloatField":
             case "DecimalField":
-                return [">", "<", "=", "!=", ">=", "<="];
+            case "DateField":
+            case "DateTimeField":
+                return [">", "<", "=", "!=", ">=", "<=", "in range"];
 
             case "BooleanField":
                 return ["=", "!="];
 
             case "CharField":
             case "TextField":
-                return ["contains", "icontains", "=", "!="];
-
-            case "DateField":
-            case "DateTimeField":
-                return [">", "<", "=", "!=", ">=", "<="];
+                return ["contains", "=", "!="];
 
             default:
                 return [];
