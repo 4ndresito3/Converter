@@ -4,14 +4,12 @@ from django.contrib import admin
 
 SECTION_SKIPS = [
     # App labels
-    'auth',
+    "auth",
     # Models
-    'log', 'watchfolder', 'parametro'
+    "log", "watchfolder", "parametro", "identificador"
 ]
 
 def custom_navigation(request):
-    # --- PARTE 1: SECCIÓN ESTÁTICA ---
-    # Aquí pones a mano lo que no cambia (con su permiso para superusuarios si quieres)
     navigation = []
     
     navigation.append({
@@ -52,6 +50,11 @@ def custom_navigation(request):
                     "title": _("Parámetros"),
                     "icon": "settings",
                     "link": reverse_lazy("admin:converter_parametro_changelist")
+                },
+                {
+                    "title": _("Identificadores"),
+                    "icon": "fingerprint",
+                    "link": reverse_lazy("admin:converter_identificador_changelist")
                 }
             ]
         })

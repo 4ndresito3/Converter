@@ -12,6 +12,14 @@ class LogAdmin(ReadOnlyModelAdmin):
 class WatchFolderAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in WatchFolder._meta.fields]
 
+@register(Identificador)
+class IdentificadorAdmin(ReadOnlyModelAdmin):
+    list_display = [atrib.name for atrib in Identificador._meta.fields]
+    def get_model_perms(self, request):
+        if not request.user.is_superuser:
+            return {}
+        return super().get_model_perms(request)
+
 @register(Parametro)
 class ParametroAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in Parametro._meta.fields] #+ [atrib.name for atrib in FiltroParametro._meta.fields]
