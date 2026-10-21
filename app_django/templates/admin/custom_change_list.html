@@ -49,8 +49,9 @@
 
 <script>
     // Start of JS
-    const app = "{{ opts.app_label }}"
-    const model = "{{ opts.model_name }}"
+    const app = "{{ opts.app_label }}";
+    const model = "{{ opts.model_name }}";
+    let pagina = 1;
 
     // Init at start of page
     // TODO: Set logic for refreshment of data
@@ -202,9 +203,15 @@
     function filtrarDatos(){
         const filtrosGuardados = getItemFiltro();
         if (!filtrosGuardados) return;
+
+        const payload = {
+            filtros: JSON.parse(filtrosGuardados),
+            pagina: pagina,
+            limite: 100,
+        }
         $.ajax({
                 url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
-                data : JSON.stringify(JSON.parse(filtrosGuardados)),
+                data : JSON.stringify(payload),
                 contentType: "application/json",
                 method : 'post',
                 headers: {"X-CSRFToken": $("[name=csrfmiddlewaretoken]").val()},
@@ -214,7 +221,7 @@
                         const datos = response.datos;
                         console.log(datos);
                         alert("+99999 social score");
-                        //async cargarObjetos(datos);
+                        cargarObjetos(datos);
                 },
                 error: function(error){
                         //codigo error
@@ -223,6 +230,46 @@
         });
     }
 
+    function cargarObjetos(datos) {
+        const columnas = Object.keys(datos);
+        if (columnas.length === 0) return;
+        
+        const numFilas = datos[columnas[0]].length;
+        const limite = Math.min(numFilas, 100);
+        
+        let htmlTbodies = [];
+
+        for (let i = 0; i < limite; i++) {
+            // Unfold alterna colores de fondo para las filas pares/impares
+            const bgClass = (i % 2 !== 0) ? 'bg-base-50 dark:bg-white/[.02]' : '';
+
+            // Empezamos creando el TBODY en vez de un TR
+            let tbodyHtml = `<tbody class="block relative lg:table-row-group ${bgClass}" x-data="{rowOpen: false}">`;
+            tbodyHtml += `<tr class="data-row block border border-base-200 mb-3 relative rounded-default lg:table-row lg:border-none lg:mb-0 lg:rounded-none dark:border-base-800">`;
+
+            // 1. Columna del checkbox con las clases nativas de Unfold
+            tbodyHtml += `<td class="action-checkbox align-middle flex items-center px-3 py-2 text-left before:block before:capitalize before:font-semibold before:mr-auto before:text-font-important-light lg:before:hidden lg:border-t lg:border-base-200 lg:table-cell dark:lg:border-base-800 dark:before:text-font-important-dark"><input type="checkbox" class="action-select"></td>`;
+
+            // 2. Insertar cada celda de datos
+            columnas.forEach(columna => {
+                const valor = datos[columna][i] !== undefined ? datos[columna][i] : '';
+                // Usamos las clases enormes de Unfold para mantener el diseño responsive intacto
+                tbodyHtml += `<td class="align-middle flex border-t border-base-200 font-normal gap-4 items-center min-w-0 overflow-hidden px-3 py-1.5 h-[45px] text-left before:flex before:capitalize before:content-[attr(data-label)] before:items-center before:font-semibold before:text-font-important-light before:mr-auto first:border-t-0 lg:before:hidden lg:first:border-t lg:table-cell dark:border-base-800 dark:before:text-font-important-dark" data-label="${columna.replace(/_/g, ' ')}">${valor}</td>`;
+            });
+
+            tbodyHtml += `</tr></tbody>`;
+            htmlTbodies.push(tbodyHtml);
+        }
+
+        // EL PASO CRÍTICO:
+        // 1. Matamos TODOS los tbodies antiguos
+        $('#result_list tbody').remove();
+        
+        // 2. Inyectamos los nuevos tbodies directamente a la tabla madre
+        $('#result_list').append(htmlTbodies.join(''));
+        
+        closeFilterMenu();
+    }
 
     // Event Listeners
     $(document).on('mousedown', function(event) {

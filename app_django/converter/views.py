@@ -428,6 +428,9 @@ def API_aplicar_filtros(request,app_label, model_name):
             if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
 
             data = json.loads(request.body)
+            filtros = data.get("filtros")
+            pagina = int(data.get("pagina"))
+            limite = int(data.get("limite"))
             
             operadores = {
                 "=": "exact",
@@ -448,7 +451,7 @@ def API_aplicar_filtros(request,app_label, model_name):
 
             # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
             atributos_relevantes = []
-            for atributo, filtro in data.items():
+            for atributo, filtro in filtros.items():
                 filtrar = filtro.get("filtrar")
                 modo = filtro.get("modo")
                 valor = filtro.get("valor")
@@ -477,14 +480,25 @@ def API_aplicar_filtros(request,app_label, model_name):
                 else:
                     query_set = query_set.filter(**condicion)
 
-            filas = list(query_set.order_by("pk").values(*atributos_relevantes))
+            paginador = Paginator(query_set.order_by("pk").values(*atributos_relevantes), limite)
+            pagina_actual = paginador.get_page(pagina)
+            filas = list(pagina_actual.object_list)
 
             datos_filtrados = {
                 campo: [fila[campo] for fila in filas]
                 for campo in atributos_relevantes
             }
 
-            return JsonResponse({"datos": datos_filtrados})
+            return JsonResponse({
+                "datos": datos_filtrados,
+                "paginacion": {
+                    "actual": pagina_actual.number,
+                    "total_paginas": paginador.num_pages,
+                    "total_registros": paginador.count,
+                    "hay_siguiente": pagina_actual.has_next(),
+                    "hay_anterior": pagina_actual.has_previous()
+                }
+            })
 
         except json.JSONDecodeError:
             return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
