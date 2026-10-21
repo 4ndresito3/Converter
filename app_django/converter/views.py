@@ -447,13 +447,21 @@ def API_aplicar_filtros(request,app_label, model_name):
             query_set = modeloRef.objects.all()
 
             # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
+            atributos_relevantes = []
             for atributo, filtro in data.items():
+                filtrar = filtro.get("filtrar")
                 modo = filtro.get("modo")
                 valor = filtro.get("valor")
-
-                if not atributo or valor is None or valor == "":
+                
+                ### Si recibimos que no se filtran no se filtran entonces
+                if not filtrar:
                     continue
-
+                
+                ### Guardamos todos aquellos atributos que sean pedidos en la request
+                atributos_relevantes.append(atributo)
+                
+                if valor is None or valor == "":
+                    continue
                 if atributo not in campos or modo not in operadores:
                     return JsonResponse(
                         {"error": "Atributo u operador no válido"},
@@ -469,11 +477,11 @@ def API_aplicar_filtros(request,app_label, model_name):
                 else:
                     query_set = query_set.filter(**condicion)
 
-            filas = list(query_set.order_by("pk").values(*campos))
+            filas = list(query_set.order_by("pk").values(*atributos_relevantes))
 
             datos_filtrados = {
                 campo: [fila[campo] for fila in filas]
-                for campo in campos
+                for campo in atributos_relevantes
             }
 
             return JsonResponse({"datos": datos_filtrados})
