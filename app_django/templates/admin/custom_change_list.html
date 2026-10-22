@@ -37,6 +37,9 @@
                 <!-- Los checkboxes generados por jQuery irán aquí -->
             </div>
             <hr style="margin: 10px 0;"/>
+            <div>
+                <input id="seleccionarCheckbox" type="checkbox" value="Deseleccionar todo"> <label for="seleccionarCheckbox"> Deseleccionar </label>
+            </div>
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
                     <li class="popupButton danger" onclick="closeFilterMenu(); return false;">Cerrar</li>
@@ -44,6 +47,15 @@
                 </ul>
             </div>
         </form>
+    </div>
+</div>
+
+<div id="popUpSearch" class="hidden">
+    <div class="flex justify-center">
+        <h1 style="font-size: 12px; margin: 0; font-weight: 600;"> Buscador de página </h1>
+    </div>
+    <div id="popUpSearchContent">
+        <input id="paginaInput" type="text" name="pagina" placeholder="Introduzca una página a buscar"> 
     </div>
 </div>
 
@@ -69,6 +81,25 @@
 
     function closeFilterMenu(){
         $("#popupOverlay").addClass('hidden').css('display', 'none');
+    }
+
+    function openPageMenu(elemento) {
+        const boton = elemento.getBoundingClientRect();
+
+        $("#popUpSearch")
+            .removeClass("hidden")
+            .css({
+                display: "block",
+                position: "fixed",
+                top: boton.top + "px",
+                left: (boton.left + boton.width / 2) + "px",
+                right: "auto",
+                bottom: "auto",
+                transform: "translate(-50%, -100%) translateY(-30px)",
+                visibility: "visible"
+            });
+
+        $("#paginaInput").trigger("focus");
     }
 
     function showModes(modo){
@@ -247,7 +278,7 @@
         paginasArray.forEach(p => {
             // Si hay un salto mayor a 1 entre el número anterior y el actual, ponemos "..."
             if (previo > 0 && p - previo > 1) {
-                paginatorHtml += `<span onclick="cambiarPagina(preguntarPagina()); return false;" class="px-1" style="cursor:pointer;">...</span>`;
+                paginatorHtml += `<span onclick="openPageMenu(this); return false;" class="px-1" style="cursor:pointer;">...</span>`;
             }
             
             if (p === actual) {
@@ -364,20 +395,24 @@
     });
 
     $("#checkboxContainer").on(
-        "input",
-        'input[type="text"]',
-        function() {
+        "change input",
+        "select, input",
+        function () {
             guardarModoValor($(this).data("campo"));
         }
     );
 
-    $("#checkboxContainer").on(
-        "change",
-        "select",
-        function() {
-            guardarModoValor($(this).data("campo"));
-        }
-    );
+    $("#seleccionarCheckbox").on("change", function () {
+        const seleccionar = this.checked;
+
+        $("#checkboxContainer input[type='checkbox']")
+            .prop("checked", seleccionar)
+            .trigger("change");
+
+        $('label[for="seleccionarCheckbox"]').text(
+            seleccionar ? "Deseleccionar todo" : "Seleccionar todo"
+        );
+    });
 
 
     $("form").off("submit").on("submit", (e) => {

@@ -60,3 +60,45 @@
     outline: 2px solid #417690;
     outline-offset: 2px;
 }
+
+#popUpSearch {
+    position: fixed;
+    width: 320px;
+    height: 110px;
+    box-sizing: border-box;
+    z-index: 9999;
+
+    background-color: #fff;
+    border: 1px solid #000;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    opacity: 1;
+}
+
+#popUpSearch.hidden {
+    display: none;
+}
+
+#popUpSearchContent {
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#paginaInput {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px;
+
+    background-color: #fff;
+    color: #000;
+    border: 1px solid #888;
+    border-radius: 4px;
+}
