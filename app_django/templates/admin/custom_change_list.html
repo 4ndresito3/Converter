@@ -27,8 +27,8 @@
 {{ block.super }}
 <div id="popupOverlay" class="hidden backdrop-blur-xs" style="width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; justify-content: center; align-items: center;"> <!-- Fondo del overlay -->
     <div id="popupContent" style="min-width: 30%; max-height: 70vh; background: white; padding: 20px; display: flex; flex-direction: column;"> 
-        <div> 
-            <h1>Filtro de Modelo</h1>
+        <div class="flex justify-center">
+            <h1 class="bold" style="font-size: 2rem;">Filtro de Modelo</h1>
         </div>
         <hr style="margin: 10px 0;"/>
         <form action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
@@ -60,13 +60,13 @@
             fetchData();
         }
     });
-    
+
     // Function definition
     function openFilterMenu(){
         $("#popupOverlay").removeClass('hidden').css('display', 'flex');
         renderizarCheckboxes();
     }
-    
+
     function closeFilterMenu(){
         $("#popupOverlay").addClass('hidden').css('display', 'none');
     }
@@ -74,10 +74,11 @@
     function showModes(modo){
         $(modo).removeClass('hidden').css('display', 'block');
     }
-    
+
     function hideModes(modo){
         $(modo).addClass('hidden').css('display', 'none');
     }
+
     function setItemFiltro(data){
         localStorage.setItem(`filtros_${model}`, data);
     }
@@ -85,15 +86,7 @@
     function getItemFiltro(){
         return localStorage.getItem(`filtros_${model}`);
     }
-    /*
-    function toggleFilterModal() {
-        if ($modal.hasClass('hidden')) {
-            $modal.removeClass('hidden').css('display', 'flex');
-        } else {
-            $modal.addClass('hidden').css('display', 'none');
-        }
-    }
-    */
+
     function fetchData(){
         fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
         .then(response => response.json())
@@ -219,7 +212,8 @@
                         const datos = response.datos;
                         console.log(datos);
                         alert("+99999 social score");
-                        cargarObjetos(datos);
+                        cargarCabeceraTabla(datos);
+                        cargarDatosTabla(datos);
                         actualizarPaginador(response.paginacion);
                 },
                 error: function(error){
@@ -278,13 +272,29 @@
         return +prompt("Ingrese la página a saltar")
     }
 
-    // Nueva función para ejecutar el cambio de página
     function cambiarPagina(nuevaPagina) {
         pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
         filtrarDatos();       // Vuelve a pedir los datos por AJAX
     }
-        
-    function cargarObjetos(datos) {
+
+    function cargarCabeceraTabla(datos){
+        const claves = Object.keys(datos);
+        let htmlThead = [];
+        claves.forEach(clave => {
+            let htmlBlock = `<th class="align-middle font-semibold py-2 text-left text-font-important-light dark:text-font-important-dark whitespace-nowrap sortable hidden column-${clave} px-3 lg:table-cell" scope="col">
+                <div class="flex items-center">
+                    <div class="text">
+                        <a href="#"">${clave.replace(/_/g, " ").replace(/ny/, "ñ").replace(/^./, clave[0].toUpperCase())}</a>
+                    </div>
+                </div>
+            </th>`;
+            htmlThead.push(htmlBlock);
+        });
+        $("thead > tr > th:not(.action-checkbox-column)").remove();
+        $("thead > tr").append(htmlThead.join(""))
+    }
+
+    function cargarDatosTabla(datos) {
         const columnas = Object.keys(datos);
         if (columnas.length === 0) return;
         
