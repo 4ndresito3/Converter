@@ -16,9 +16,10 @@
     
     <ul class="object-tools">
         <li>
-            <a href="#" onclick="openFilterMenu(); return false;"class="addlink" style="background-color: #81f600;">
-                Abrir Popup
-            </a>
+            <a href="#" onclick="openCalcMenu(); return false;" class="hidden addlink" style="background-color: #81f600;">Calcular</a>
+        </li>
+        <li>
+            <a href="#" onclick="openFilterMenu(); return false;"class="addlink" style="background-color: #81f600;">Abrir Popup</a>
         </li>
     </ul>
 {% endblock %}
@@ -38,7 +39,7 @@
             </div>
             <hr style="margin: 10px 0;"/>
             <div>
-                <input id="seleccionarCheckbox" type="checkbox" value="Deseleccionar todo"> <label for="seleccionarCheckbox"> Deseleccionar </label>
+                <input id="seleccionarCheckbox" type="checkbox" value="Deseleccionar todo" style="margin: 0 0 10px 0;"> <label for="seleccionarCheckbox"> Seleccionar todo </label>
             </div>
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
@@ -81,15 +82,28 @@
             fetchData();
         }
     });
-
+    function setTitulo(titulo){
+        $("#popupContent h1.bold").text(titulo);
+    }
     // Function definition
     function openFilterMenu(){
-        $("#popupOverlay").removeClass('hidden').css('display', 'flex');
-        renderizarCheckboxes();
+        const popup = $("#popupOverlay");
+        popup.removeClass('hidden').css('display', 'flex');
+        setTitulo("Filtro de Modelo");
+        popup.find("#filterButton").val("Filtrar")
+        renderizarCheckboxes(getItemFiltro(), obtenerModoTipo);
     }
 
     function closeFilterMenu(){
         $("#popupOverlay").addClass('hidden').css('display', 'none');
+    }
+
+    function openCalcMenu(){
+        const popup = $("#popupOverlay");
+        popup.removeClass('hidden').css('display', 'flex');
+        setTitulo("Calcular y ...");
+        popup.find("#filterButton").val("Calcular")
+        renderizarCheckboxes(getItemCalculo(), obtenerCalculoTipo);
     }
 
     function openPageMenu(elemento) {
@@ -131,6 +145,14 @@
         return localStorage.getItem(`filtros_${model}`);
     }
 
+    function setItemCalculo(data){
+        localStorage.setItem(`calcular_${model}`, data);
+    }
+
+    function getItemCalculo(){
+        return localStorage.getItem(`calcular_${model}`);
+    }
+
     function fetchData(){
         fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
         .then(response => response.json())
@@ -142,8 +164,7 @@
         });
     }
 
-    function renderizarCheckboxes() {
-        const filtrosGuardados = getItemFiltro();
+    function renderizarCheckboxes(filtrosGuardados, funcionObtenerTipo) {
         if (!filtrosGuardados) return; 
 
         const filtros = JSON.parse(filtrosGuardados);
@@ -152,11 +173,9 @@
         $container.empty();
 
         $.each(filtros, function(nombreCampo, configuracion) {
-            const nombreLimpio = nombreCampo.replace(/_/g, ' ');
-            let tipo;
-            let modos;
-            tipo = configuracion.tipo;
-            modos = obtenerModoTipo(tipo);
+            const nombreLimpio = nombreCampo.replace(/_/g, ' ').replace(/ny/, "ñ");
+            let tipo = configuracion.tipo;
+            let modos = funcionObtenerTipo(tipo);
 
             const checkboxHTML = `
                 <div class="filtro-fila">
@@ -175,23 +194,24 @@
                 </div>
             `; 
             $container.append(checkboxHTML);
-            if (modos.length > 0) {
-                modos.forEach(modo => {
-                    $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(modo));  
-                });
-                if (modos.includes(configuracion.modo)) {
-                    $(`#modo_${nombreCampo}`).val(configuracion.modo);
-                }
-                $(`#valor_${nombreCampo}`).val(configuracion.valor ?? "");
-                configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
-                configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
-            } else {
+            if (modos.length <= 0){
                 hideModes(`#modo_${nombreCampo}`);
                 hideModes(`#valor_${nombreCampo}`);
+                return;
             }
+            modos.forEach(modo => {
+                $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(modo));  
+            });
+            if (modos.includes(configuracion.modo)) {
+                $(`#modo_${nombreCampo}`).val(configuracion.modo);
+            }
+            $(`#valor_${nombreCampo}`).val(configuracion.valor);
+            configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
+            configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
+        })
+        $("li > a.hidden").removeClass("hidden");
+    };
 
-        });
-    }
 
     function obtenerModoTipo(tipo) {
         switch (tipo) {
@@ -219,8 +239,35 @@
         }
     }
 
-    function guardarModoValor(nombreCampo) {
-        const filtrosGuardados = getItemFiltro();
+    function obtenerCalculoTipo(tipo){
+        switch (tipo) {
+            case "IntegerField":
+            case "BigIntegerField":
+            case "SmallIntegerField":
+            case "PositiveIntegerField":
+            case "PositiveSmallIntegerField":
+            case "PositiveBigIntegerField":
+            case "FloatField":
+            case "DecimalField":
+                return ["Sumatorio", "Media", "Moda", "Mediana", "Percentil", "Agrupar"];
+
+            case "DateField":
+            case "DateTimeField":
+                return ["Agrupar"];
+
+            case "BooleanField":
+                return ["Moda", "Mediana", "Agrupar"];
+
+            case "CharField":
+            case "TextField":
+                return ["Moda", "Mediana", "Agrupar"];
+
+            default:
+                return [];
+        }
+    }
+
+    function guardarModoValor(filtrosGuardados, nombreCampo) {
         if (!filtrosGuardados) return;
 
         const filtros = JSON.parse(filtrosGuardados);
@@ -252,7 +299,6 @@
                 headers: {"X-CSRFToken": $("[name=csrfmiddlewaretoken]").val()},
                 dataType : 'json',
                 success : function(response){
-                        // TODO: actualizar la tabla para mostrar los nuevos datos
                         const datos = response.datos;
                         console.log(datos);
                         alert("+99999 social score");
@@ -375,6 +421,46 @@
         closeFilterMenu();
     }
 
+    function peticionFiltrarDatos(){
+        const filtrosGuardados = getItemFiltro();
+        if (!filtrosGuardados) return;
+        const filtros = JSON.parse(filtrosGuardados);
+
+        $('#checkboxContainer input[type="checkbox"]').each(function() {
+            const nombreCampo = $(this).data('campo');
+            const estaMarcado = $(this).is(':checked');
+
+            if (filtros[nombreCampo]) {
+                filtros[nombreCampo].filtrar = estaMarcado;
+            }
+        });
+        setItemFiltro(JSON.stringify(filtros));
+
+        $("#checkboxContainer select, #checkboxContainer input").each(function () {
+            guardarModoValor(getItemFiltro(), $(this).data("campo"));
+        });
+
+        const filtrosCalculo = JSON.parse(JSON.stringify(filtros));
+        $.each(filtrosCalculo, (index, elemento) => {
+            if (elemento.filtrar === false){
+                delete filtrosCalculo[index];
+            }
+        });
+        setItemCalculo(JSON.stringify(filtrosCalculo));
+        pagina = 1;
+        filtrarDatos();
+    }
+
+    function peticionCalcularDatos(){
+        const filtrosGuardados = getItemCalculo();
+
+        $("#checkboxContainer select, #checkboxContainer input").each(function () {
+            guardarModoValor(filtrosGuardados, $(this).data("campo"));
+        });
+        pagina = 1;
+        //filtrarDatos();
+        alert("Pimpapaenpipim")
+    }
     // Event Listeners
     $(document).on('mousedown', function(event) {
         const $modal = $('#popupOverlay');
@@ -389,31 +475,13 @@
 
     $('#checkboxContainer').on('change', 'input[type="checkbox"]', function() {
         const nombreCampo = $(this).data('campo');
+        if (["id", "identificador"].includes(nombreCampo.toLowerCase())) return;
         const estaMarcado = $(this).is(':checked');
-
-        const filtrosGuardados = getItemFiltro();
-        if (filtrosGuardados) {
-            const filtros = JSON.parse(filtrosGuardados);
-
-            if (filtros[nombreCampo]) {
-                if (obtenerModoTipo(filtros[nombreCampo].tipo).length > 0) {
-                    estaMarcado ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
-                    estaMarcado ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
-                }
-                filtros[nombreCampo].filtrar = estaMarcado;
-            }
-
-            setItemFiltro(JSON.stringify(filtros));
-        }
+        const select = $(this).siblings("select");
+        const valor = $(this).siblings('input[type="text"]');
+        estaMarcado ? showModes(select) : hideModes(select);
+        estaMarcado ? showModes(valor) : hideModes(valor);
     });
-
-    $("#checkboxContainer").on(
-        "change input",
-        "select, input",
-        function () {
-            guardarModoValor($(this).data("campo"));
-        }
-    );
 
     $("#seleccionarCheckbox").on("change", function () {
         const seleccionar = this.checked;
@@ -430,8 +498,13 @@
 
     $("#filtrarForm").off("submit").on("submit", (e) => {
         e.preventDefault();
-        pagina = 1;
-        filtrarDatos();
+        // Guardamos checked, modo/filtro y valor
+        const estado = $("#filterButton").val().toLowerCase();
+        if ( estado === "filtrar"){
+            peticionFiltrarDatos();
+        } else if (estado === "calcular") {
+            peticionCalcularDatos();
+        }
     });
 
     $("#buscadorPagina").off("submit").on("submit", function (e) {
