@@ -31,7 +31,7 @@
             <h1 class="bold" style="font-size: 2rem;">Filtro de Modelo</h1>
         </div>
         <hr style="margin: 10px 0;"/>
-        <form action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+        <form id="filtrarForm"action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
             {% csrf_token %}
             <div id="checkboxContainer" style="flex-grow: 1; overflow-y: auto; padding-right: 10px;"> 
                 <!-- Los checkboxes generados por jQuery irán aquí -->
@@ -52,11 +52,20 @@
 
 <div id="popUpSearch" class="hidden">
     <div class="flex justify-center">
-        <h1 style="font-size: 12px; margin: 0; font-weight: 600;"> Buscador de página </h1>
+        <h1 class="tituloPagina">Buscador de página</h1>
     </div>
-    <div id="popUpSearchContent">
-        <input id="paginaInput" type="text" name="pagina" placeholder="Introduzca una página a buscar"> 
-    </div>
+    <form id="buscadorPagina"action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+        {% csrf_token %}
+        <div id="popUpSearchContent">
+            <input id="paginaInput" type="text" name="pagina" placeholder="Introduzca una página a buscar"> 
+        </div>
+            <div> 
+                <ul class="buttonContainer">
+                    <li class="popupButton danger" onclick="closePopUpSearch(); return false;">Cerrar</li>
+                    <li class="popupButton"><input type="submit" id="pageButton" value="Buscar" /></li>
+                </ul>
+        </div>
+    </form>
 </div>
 
 <script>
@@ -100,6 +109,10 @@
             });
 
         $("#paginaInput").trigger("focus");
+    }
+
+    function closePopUpSearch(){
+        $("#popUpSearch").addClass('hidden').css('display', 'none');
     }
 
     function showModes(modo){
@@ -299,10 +312,6 @@
         $('.grow.container').html(paginatorHtml);
     }
 
-    function preguntarPagina(){
-        return +prompt("Ingrese la página a saltar")
-    }
-
     function cambiarPagina(nuevaPagina) {
         pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
         filtrarDatos();       // Vuelve a pedir los datos por AJAX
@@ -372,6 +381,10 @@
         if (!$modal.hasClass('hidden') && $(event.target).is("#popupOverlay")) {
             closeFilterMenu();
         }
+        const $modal_search = $('#popUpSearch');
+        if (!$modal_search.hasClass('hidden') && $(event.target).is("#popUpSearch")) {
+            closePopUpSearch();
+        }
     });
 
     $('#checkboxContainer').on('change', 'input[type="checkbox"]', function() {
@@ -415,10 +428,42 @@
     });
 
 
-    $("form").off("submit").on("submit", (e) => {
+    $("#filtrarForm").off("submit").on("submit", (e) => {
         e.preventDefault();
         pagina = 1;
         filtrarDatos();
+    });
+
+    $("#buscadorPagina").off("submit").on("submit", function (e) {
+        e.preventDefault();
+
+        const input = $("#paginaInput");
+        const texto = input.val().trim();
+        const valor = Number(texto);
+
+        let error = "";
+
+        if (texto === "") {
+            error = "Introduce un número de página";
+        } else if (!Number.isSafeInteger(valor)) {
+            error = "Introduce un número entero válido";
+        } else if (valor < 1) {
+            error = "La página debe ser mayor o igual que 1";
+        }
+
+        if (error) {
+            input[0].setCustomValidity(error);
+            input[0].reportValidity();
+            return;
+        }
+
+        input[0].setCustomValidity("");
+        cambiarPagina(valor);
+        closePopUpSearch();
+    });
+
+    $("#paginaInput").on("input", function () {
+        this.setCustomValidity("");
     });
 
 
