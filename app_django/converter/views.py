@@ -432,53 +432,7 @@ def API_aplicar_filtros(request,app_label, model_name):
             pagina = int(data.get("pagina"))
             limite = int(data.get("limite"))
             
-            operadores = {
-                "=": "exact",
-                "!=": "exact",
-                ">": "gt",
-                ">=": "gte",
-                "<": "lt",
-                "<=": "lte",
-                "in range": "range",
-                "contains": "icontains",
-            }
-            campos = [
-                field.name
-                for field in modeloRef._meta.concrete_fields
-            ]
-
-            query_set = modeloRef.objects.all()
-
-            # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
-            atributos_relevantes = []
-            for atributo, filtro in filtros.items():
-                filtrar = filtro.get("filtrar")
-                modo = filtro.get("modo")
-                valor = filtro.get("valor")
-                
-                ### Si recibimos que no se filtran no se filtran entonces
-                if not filtrar:
-                    continue
-                
-                ### Guardamos todos aquellos atributos que sean pedidos en la request
-                atributos_relevantes.append(atributo)
-                
-                if valor is None or valor == "":
-                    continue
-                if atributo not in campos or modo not in operadores:
-                    return JsonResponse(
-                        {"error": "Atributo u operador no válido"},
-                        status=400,
-                    )
-
-                condicion = {
-                    f"{atributo}__{operadores[modo]}": (valor if operadores[modo] != "range" else [item.strip() for item in str(valor).split(",")]) 
-                }
-
-                if modo == "!=":
-                    query_set = query_set.exclude(**condicion)
-                else:
-                    query_set = query_set.filter(**condicion)
+            query_set, atributos_relevantes = filtrar_modelo(modeloRef, filtros)
 
             paginador = Paginator(query_set.order_by("pk").values(*atributos_relevantes), limite)
             pagina_actual = paginador.get_page(pagina)
