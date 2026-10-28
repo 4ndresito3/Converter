@@ -10,14 +10,16 @@ from django.shortcuts import render
 from .models import ArbolDisperso
 from collections import defaultdict
 
-from django.db.models import Avg, Sum
+from django.db.models import Avg, Sum, Max, Min
 from django.core.paginator import Paginator, EmptyPage
 from django.http import JsonResponse
+from django.views import View
 from django.views.decorators.http import require_GET,require_POST
 from .catalogo_graficos import obtener_catalogo_graficos
 from pathlib import Path
 
-import numpy as np
+import numpy as np  ## For percentile
+import statistics   ## For mode
 import json
 
 from .models import WatchFolder
@@ -428,7 +430,7 @@ def API_aplicar_filtros(request,app_label, model_name):
             if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
 
             data = json.loads(request.body)
-            filtros = data.get("filtros")
+            filtros = data.get("datos")
             pagina = int(data.get("pagina"))
             limite = int(data.get("limite"))
             
@@ -458,46 +460,54 @@ def API_aplicar_filtros(request,app_label, model_name):
             return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
     return JsonResponse({"status": "error" , "message": "Método no permitido"}, status = 405)
 
-
-## Ignorar de momento
-@require_POST
-def API_operaciones(request):
-    if request.method == 'POST':
-        try: # ¿me pasan otra vez el modelo y la tabla o los datos en formato JSON?
-            #voy a asumir que me vuelven a pasar todo
-            modelo = request.GET.get("modelo")
-            _,modeloRef = get_atributos(modelo)
-            if modeloRef == "error":  return JsonResponse({"error": "Modelo no encontrado"}, status=404)
-
-            data = json.load(request.body)
-            #   {
-            #       "filtros": [
-            #           {
-            #               "atributo": "whatever",
-            #               "modos": "whatever1,whatever2",
-            #               "operacion": ""
-            #           }
-            #       ],
-            #       
-            #   }
-            datos = data.get("filtros")
-            resultado_final = list
-            for dato in datos:
-                atributo = dato["atributo"]
-                modos = dato["modos"].split(",")
-                operacion = dato["operacion"]
-                # ¿se puede aplicar todos los modos a la vez?
-                for modo in modos:
-                    query_set = modeloRef.objects.exclude(-1,"-").filter(atributo = "f{modo}")
-                campos = query_set.objects.values_list(atributo,flat=True)
-                cont = 0
-                for campo in campos:
-                    # de momento, haré sólo suma y media
-                    total += campo
-                    cont += 1
-                if operacion == "Media":
-                    total = total/cont
-                resultado_final.append([atributo,total])
-        except:
-            return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
-    return JsonResponse({"status": "error" , "message": "Método no permitido"}, status = 405)
+class API_aplicar_calculos(View):
+    operadores = {
+        "sumatorio": Sum,
+        "media": Avg,
+        
+        "agrupar": lambda queryset, *campos: queryset.values(*campos),
+        
+        "moda": statistics.mode,
+        "mediana": np.median,
+        
+        "percentil": lambda datos, q: np.percentile(datos, q),
+    }
+    
+    def post(self, request, app_label, model_name, *args, **kwargs):
+        modelo = apps.get_model(app_label, model_name)
+        
+        data = json.loads(request.body)
+        filtros = data.get("datos")
+        query = data.get("query")
+        pagina = int(data.get("pagina"))
+        limite = int(data.get("limite"))
+        
+        query_set, atributos_relevantes = filtrar_modelo(modelo, filtros)
+        
+        calculos_orm = {}
+        
+        for atributo, filtro in query.items():
+            modo = filtro.get("modo")
+            if not modo or modo.lower() not in self.operadores:
+                continue
+            modo = modo.lower()
+            operacion = self.operadores[modo]
+            if modo in ["sumatorio", "media"]:
+                calculos_orm[f"{atributo}_{modo}"] = operacion(atributo)
+                
+        resultados = query_set.aggregate(**calculos_orm)
+        resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
+        paginador = Paginator(query_set.order_by("pk"), limite)
+        pagina_actual = paginador.get_page(pagina)
+        filas = list(pagina_actual.object_list)
+        
+        return JsonResponse({
+            "datos": resultados,
+            "paginacion": {
+                "actual": pagina_actual.number,
+                "total_paginas": paginador.num_pages,
+                "total_registros": paginador.count,
+                "hay_siguiente": pagina_actual.has_next(),
+                "hay_anterior": pagina_actual.has_previous()
+            }
+        })

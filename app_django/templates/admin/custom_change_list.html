@@ -267,7 +267,7 @@
         }
     }
 
-    function guardarModoValor(filtrosGuardados, nombreCampo) {
+    function guardarModoValor(funcionGuardar, filtrosGuardados, nombreCampo) {
         if (!filtrosGuardados) return;
 
         const filtros = JSON.parse(filtrosGuardados);
@@ -279,20 +279,24 @@
         filtros[nombreCampo].modo = tipoFiltro;
         filtros[nombreCampo].valor = valor;
 
-        setItemFiltro(JSON.stringify(filtros));
+        funcionGuardar(JSON.stringify(filtros));
     }
 
-    function filtrarDatos(){
+    function filtrarDatos(url){
         const filtrosGuardados = getItemFiltro();
         if (!filtrosGuardados) return;
 
+        const query = getItemCalculo();
+
         const payload = {
-            filtros: JSON.parse(filtrosGuardados),
+            datos: JSON.parse(filtrosGuardados),
+            query: JSON.parse(query),
             pagina: pagina,
             limite: 100,
         }
         $.ajax({
-                url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
+                //url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
+                url: url,
                 data : JSON.stringify(payload),
                 contentType: "application/json",
                 method : 'post',
@@ -437,7 +441,7 @@
         setItemFiltro(JSON.stringify(filtros));
 
         $("#checkboxContainer select, #checkboxContainer input").each(function () {
-            guardarModoValor(getItemFiltro(), $(this).data("campo"));
+            guardarModoValor(setItemFiltro, getItemFiltro(), $(this).data("campo"));
         });
 
         const filtrosCalculo = JSON.parse(JSON.stringify(filtros));
@@ -448,18 +452,16 @@
         });
         setItemCalculo(JSON.stringify(filtrosCalculo));
         pagina = 1;
-        filtrarDatos();
+        filtrarDatos('{% url "converter:API_filtros" opts.app_label opts.model_name %}');
     }
 
     function peticionCalcularDatos(){
-        const filtrosGuardados = getItemCalculo();
 
         $("#checkboxContainer select, #checkboxContainer input").each(function () {
-            guardarModoValor(filtrosGuardados, $(this).data("campo"));
+            guardarModoValor(setItemCalculo, getItemCalculo(), $(this).data("campo"));
         });
         pagina = 1;
-        //filtrarDatos();
-        alert("Pimpapaenpipim")
+        filtrarDatos('{% url "converter:API_calculos" opts.app_label opts.model_name %}');
     }
     // Event Listeners
     $(document).on('mousedown', function(event) {

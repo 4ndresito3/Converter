@@ -13,5 +13,6 @@ urlpatterns = [
     path("api/graficos/", views.datos_grafico, name="datos_grafico"),
     path("api/graficos/tabla", views.API_datos_tabla, name = "API_datos_tabla"),
     path("api/fields/<str:app_label>/<str:model_name>/", views.API_auto_parametro_completo, name="auto_parametro"),
-    path("api/filtros/<str:app_label>/<str:model_name>/",views.API_aplicar_filtros,name = "API_filtros")
+    path("api/filtros/<str:app_label>/<str:model_name>/",views.API_aplicar_filtros,name = "API_filtros"),
+    path("api/calculos/<str:app_label>/<str:model_name>/",views.API_aplicar_calculos.as_view(), name = "API_calculos"),
 ]
