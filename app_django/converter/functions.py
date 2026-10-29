@@ -230,8 +230,10 @@ def crear_identificadores_en_lote(codigos):
     return identificadores
 
 def get_valor_default(campo):
-    if isinstance(campo, models.CharField):
+    if issubclass(campo, models.CharField):
         return '-'
+    elif issubclass(campo, models.BooleanField):
+        return False
     return -1
 
 def cargar_csv(file_csv,modelo,year):

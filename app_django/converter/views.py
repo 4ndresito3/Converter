@@ -485,6 +485,7 @@ class API_aplicar_calculos(View):
         query_set, atributos_relevantes = filtrar_modelo(modelo, filtros)
         
         calculos_orm = {}
+        calculos_normales = []
         
         for atributo, filtro in query.items():
             modo = filtro.get("modo")
@@ -494,8 +495,15 @@ class API_aplicar_calculos(View):
             operacion = self.operadores[modo]
             if modo in ["sumatorio", "media"]:
                 calculos_orm[f"{atributo}_{modo}"] = operacion(atributo)
-                
+            elif modo in ["moda", "mediana"]:
+                calculos_normales.append((atributo,modo))
+
         resultados = query_set.aggregate(**calculos_orm)
+        for atributo,modo in calculos_normales:
+            operacion = self.operadores[modo]
+            resultados.update({f"{atributo}_{modo}": operacion(list(query_set.all().values_list(atributo,flat =True)))})
+            
+
         resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
         paginador = Paginator(query_set.order_by("pk"), limite)
         pagina_actual = paginador.get_page(pagina)
