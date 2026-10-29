@@ -486,7 +486,7 @@ class API_aplicar_calculos(View):
         
         calculos_orm = {}
         calculos_normales = []
-        
+        calculo_percentil = []
         for atributo, filtro in query.items():
             modo = filtro.get("modo")
             if not modo or modo.lower() not in self.operadores:
@@ -497,12 +497,18 @@ class API_aplicar_calculos(View):
                 calculos_orm[f"{atributo}_{modo}"] = operacion(atributo)
             elif modo in ["moda", "mediana"]:
                 calculos_normales.append((atributo,modo))
+            elif modo == "percentil":
+                valor = int(filtro.get("valor"))
+                calculo_percentil.append((atributo, modo, valor))
 
         resultados = query_set.aggregate(**calculos_orm)
         for atributo,modo in calculos_normales:
             operacion = self.operadores[modo]
             resultados.update({f"{atributo}_{modo}": operacion(list(query_set.all().values_list(atributo,flat =True)))})
-            
+        
+        for atributo, modo, valor in calculo_percentil:
+            operacion = self.operadores[modo]
+            resultados.update({f"{atributo}_p{valor}": operacion(list(query_set.all().values_list(atributo,flat =True)), valor)})
 
         resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
         paginador = Paginator(query_set.order_by("pk"), limite)
