@@ -330,15 +330,20 @@ def filtrar_modelo(modelo, filtros):
         filtrar = filtro.get("filtrar")
         modo = filtro.get("modo")
         valor = filtro.get("valor")
-    
+        tipo = filtro.get("tipo")
         ### Si recibimos que no se filtran no se filtran entonces
         if not filtrar:
             continue
     
         ### Guardamos todos aquellos atributos que sean pedidos en la request
         atributos_relevantes.append(atributo)
-    
-        if valor is None or valor == "":
+        
+        if tipo in ["IntegerField", "FloatField", "DecimalField", "BigAutoField"]:
+            query_set = query_set.exclude(**{f"{atributo}__in": [-1]})
+        elif tipo not in ["BooleanField"]:
+            query_set = query_set.exclude(**{f"{atributo}__in": ["-1", "-"]})
+        
+        if valor in [None, ""]:
             continue
         if atributo not in campos or modo not in operadores:
             return JsonResponse(
@@ -353,4 +358,5 @@ def filtrar_modelo(modelo, filtros):
         else:
             query_set = query_set.filter(**condicion)
             
+    
     return query_set, atributos_relevantes
