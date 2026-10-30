@@ -465,13 +465,43 @@ class API_aplicar_calculos(View):
         "sumatorio": Sum,
         "media": Avg,
         
-        "agrupar": lambda queryset, *campos: queryset.values(*campos),
+        "agrupar": "",
         
         "moda": statistics.mode,
         "mediana": np.median,
         
         "percentil": lambda datos, q: np.percentile(datos, q),
     }
+    
+    def calcular(self, query_set, calculos_normales, calculos_percentil, resultados):
+        ### Reciba los calculos a hacer, la queryset sobre los calculos.
+        for atributo, modo in calculos_normales:
+            operacion = self.operadores[modo]
+            resultados.update({f"{atributo}_{modo}": operacion(list(query_set.values_list(atributo,flat =True)))})
+    
+        for atributo, modo, valor in calculos_percentil:
+            operacion = self.operadores[modo]
+            resultados.update({f"{atributo}_p{valor}": operacion(list(query_set.values_list(atributo,flat =True)), valor)})
+        return resultados
+    
+    def agrupar(self, query_set, atributos_agrupar, calculos_orm, calculos_normales, calculos_percentil):
+        ### Recibir el dato a agrupar, la query a agrupar.
+        if calculos_orm:
+            resultados_orm = query_set.values(*atributos_agrupar).annotate(**calculos_orm)
+        else:
+            resultados_orm = query_set.values(*atributos_agrupar).distinct()
+        resultados = list(resultados_orm)
+        loggear("DEBUG", f"Resultados ORM: {resultados_orm}")
+        if not calculos_normales and not calculos_percentil:
+            return resultados
+        
+        for fila in resultados:
+            filtro_grupo = {attr: fila[attr] for attr in atributos_agrupar}
+            qs_grupo = query_set.filter(**filtro_grupo)
+            
+            self.calcular(qs_grupo, calculos_normales, calculos_percentil, fila)
+
+        return resultados
     
     def post(self, request, app_label, model_name, *args, **kwargs):
         modelo = apps.get_model(app_label, model_name)
@@ -487,6 +517,9 @@ class API_aplicar_calculos(View):
         calculos_orm = {}
         calculos_normales = []
         calculo_percentil = []
+        atributos_agrupar = []
+        
+        loggear("DEBUG", f"Query: {query}")
         for atributo, filtro in query.items():
             modo = filtro.get("modo")
             if not modo or modo.lower() not in self.operadores:
@@ -500,23 +533,23 @@ class API_aplicar_calculos(View):
             elif modo == "percentil":
                 valor = int(filtro.get("valor"))
                 calculo_percentil.append((atributo, modo, valor))
-
-        resultados = query_set.aggregate(**calculos_orm)
-        for atributo,modo in calculos_normales:
-            operacion = self.operadores[modo]
-            resultados.update({f"{atributo}_{modo}": operacion(list(query_set.all().values_list(atributo,flat =True)))})
+            elif modo == "agrupar":
+                atributos_agrupar.append(atributo)
         
-        for atributo, modo, valor in calculo_percentil:
-            operacion = self.operadores[modo]
-            resultados.update({f"{atributo}_p{valor}": operacion(list(query_set.all().values_list(atributo,flat =True)), valor)})
-
-        resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
-        paginador = Paginator(query_set.order_by("pk"), limite)
+        if atributos_agrupar: ### Con agrupacion
+            datos_brutos = self.agrupar(query_set, atributos_agrupar, calculos_orm, calculos_normales, calculo_percentil)
+        else: ### Sin agrupacion
+            resultados = query_set.aggregate(**calculos_orm)
+            resultados = self.calcular(query_set, calculos_normales, calculo_percentil, resultados)
+            datos_brutos = [resultados]
+        datos_finales = {clave: [fila.get(clave) for fila in datos_brutos] for clave in datos_brutos[0].keys()}
+        loggear("DEBUG", f"Datos finales: {datos_finales}")
+        # resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
+        paginador = Paginator(datos_brutos, limite)
         pagina_actual = paginador.get_page(pagina)
-        filas = list(pagina_actual.object_list)
         
         return JsonResponse({
-            "datos": resultados,
+            "datos": datos_finales,
             "paginacion": {
                 "actual": pagina_actual.number,
                 "total_paginas": paginador.num_pages,
