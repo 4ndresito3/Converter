@@ -74,7 +74,7 @@
     const app = "{{ opts.app_label }}";
     const model = "{{ opts.model_name }}";
     let pagina = 1;
-
+    let lastUrl;
     // Init at start of page
     // TODO: Set logic for refreshment of data
     $(document).ready( () => {
@@ -256,11 +256,9 @@
                 return ["Agrupar"];
 
             case "BooleanField":
-                return ["Moda", "Mediana", "Agrupar"];
-
             case "CharField":
             case "TextField":
-                return ["Moda", "Mediana", "Agrupar"];
+                return ["Moda", "Agrupar"];
 
             default:
                 return [];
@@ -294,6 +292,7 @@
             pagina: pagina,
             limite: 100,
         }
+        lastUrl = url;
         $.ajax({
                 //url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
                 url: url,
@@ -304,11 +303,12 @@
                 dataType : 'json',
                 success : function(response){
                         const datos = response.datos;
-                        console.log(datos);
+                        const paginacion = response.paginacion;
+                        console.log(datos, paginacion);
                         alert("+99999 social score");
                         cargarCabeceraTabla(datos);
                         cargarDatosTabla(datos);
-                        actualizarPaginador(response.paginacion);
+                        actualizarPaginador(paginacion);
                 },
                 error: function(error){
                         //codigo error
@@ -364,7 +364,7 @@
 
     function cambiarPagina(nuevaPagina) {
         pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
-        filtrarDatos();       // Vuelve a pedir los datos por AJAX
+        filtrarDatos(lastUrl);       // Vuelve a pedir los datos por AJAX
     }
 
     function cargarCabeceraTabla(datos){
