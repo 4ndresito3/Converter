@@ -542,11 +542,12 @@ class API_aplicar_calculos(View):
             resultados = query_set.aggregate(**calculos_orm)
             resultados = self.calcular(query_set, calculos_normales, calculo_percentil, resultados)
             datos_brutos = [resultados]
-        datos_finales = {clave: [fila.get(clave) for fila in datos_brutos] for clave in datos_brutos[0].keys()}
-        loggear("DEBUG", f"Datos finales: {datos_finales}")
-        # resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
         paginador = Paginator(datos_brutos, limite)
         pagina_actual = paginador.get_page(pagina)
+        filas = list(pagina_actual.object_list)
+        datos_finales = {clave: [fila.get(clave) for fila in filas] for clave in filas[0].keys()}
+        loggear("DEBUG", f"Datos finales: {datos_finales}")
+        # resultados = {atributo: [calculo] for atributo, calculo in resultados.items()}
         
         return JsonResponse({
             "datos": datos_finales,
