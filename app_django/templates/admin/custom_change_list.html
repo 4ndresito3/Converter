@@ -138,7 +138,7 @@
     }
     
     function setItemFiltro(data){
-        const calculos = JSON.parse(getItemCalculo());
+        const calculos = JSON.parse(getItemCalculo()) ?? {};
         for (const key of Object.keys(data)){
             filtro = data[key];
             if(filtro.filtrar) {
