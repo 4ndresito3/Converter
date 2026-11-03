@@ -136,9 +136,20 @@
     function hideModes(modo){
         $(modo).addClass('hidden').css('display', 'none');
     }
-
+    
     function setItemFiltro(data){
-        localStorage.setItem(`filtros_${model}`, data);
+        const calculos = JSON.parse(getItemCalculo());
+        for (const key of Object.keys(data)){
+            filtro = data[key];
+            if(filtro.filtrar) {
+                if (calculos[key]) continue;
+                calculos[key] = filtro;
+            } else if (calculos[key]) delete calculos[key];
+            
+        }
+        
+        setItemCalculo(calculos);
+        localStorage.setItem(`filtros_${model}`, JSON.stringify(data));
     }
 
     function getItemFiltro(){
@@ -146,7 +157,7 @@
     }
 
     function setItemCalculo(data){
-        localStorage.setItem(`calcular_${model}`, data);
+        localStorage.setItem(`calcular_${model}`, JSON.stringify(data));
     }
 
     function getItemCalculo(){
@@ -158,7 +169,7 @@
         .then(response => response.json())
         .then(data => {
             localStorage.setItem(`display_${model}`, JSON.stringify(data.display));
-            setItemFiltro(JSON.stringify(data.filtros));
+            setItemFiltro(data.filtros);
         }).catch(error => {
             console.error("Hubo un problema al conseguir los atributos: ", error);
         });
@@ -277,7 +288,7 @@
         filtros[nombreCampo].modo = tipoFiltro;
         filtros[nombreCampo].valor = valor;
 
-        funcionGuardar(JSON.stringify(filtros));
+        funcionGuardar(filtros);
     }
 
     function filtrarDatos(url){
@@ -438,7 +449,7 @@
                 filtros[nombreCampo].filtrar = estaMarcado;
             }
         });
-        setItemFiltro(JSON.stringify(filtros));
+        setItemFiltro(filtros);
 
         $("#checkboxContainer select, #checkboxContainer input").each(function () {
             guardarModoValor(setItemFiltro, getItemFiltro(), $(this).data("campo"));
@@ -450,7 +461,7 @@
                 delete filtrosCalculo[index];
             }
         });
-        setItemCalculo(JSON.stringify(filtrosCalculo));
+        //setItemCalculo(filtrosCalculo);
         pagina = 1;
         filtrarDatos('{% url "converter:API_filtros" opts.app_label opts.model_name %}');
     }
