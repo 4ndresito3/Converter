@@ -84,8 +84,8 @@ def obtener_campos_importables(modelo):
     }
 
 def convertir_booleano_encuesta(valor):
-    if valor is None or pd.isna(valor):
-        return None
+    if pd.isna(valor) or (isinstance(valor, str) and not valor.strip()):
+        return False
 
     if isinstance(valor, bool):
         return valor
@@ -106,13 +106,14 @@ def convertir_booleano_encuesta(valor):
     
     # Por ejemplo, los valores vacíos convertidos previamente a 0
     if valor in {"", "0", "0.0"}:
-        return None
+        return False
 
     raise ValueError(
         f"Valor booleano de encuesta no válido: {valor}"
     )
 
 def crear_identificadores_en_lote(codigos):
+    from .models import Identificador
     # Identificadores que ya existen
     identificadores = Identificador.objects.in_bulk(
         codigos,
@@ -260,7 +261,7 @@ def cargar_csv(file_csv,modelo,year):
             codigo = str(linea["Identificador"]).strip()
             datos_modelo = {
                 campo: (
-                    get_valor_default(campo)
+                    modelo._meta.get_field(campo).get_default()
                     if campo in modelo.get_atributos_incoherentes()
                     else convertir_booleano_encuesta(linea[campo])
                     if campo in campos_booleanos
