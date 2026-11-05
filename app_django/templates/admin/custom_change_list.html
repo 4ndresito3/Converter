@@ -43,8 +43,8 @@
             </div>
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
-                    <li class="popupButton danger" onclick="closeFilterMenu(); return false;">Cerrar</li>
-                    <li class="popupButton"><input type="submit" id="filterButton" value="Filtrar" /></li>
+                    <li class="popupButton danger cancelar" onclick="closeFilterMenu(); return false;">Cerrar</li>
+                    <li class="popupButton aceptar"><input type="submit" id="filterButton" value="Filtrar" /></li>
                 </ul>
             </div>
         </form>
@@ -180,7 +180,6 @@
 
         const filtros = JSON.parse(filtrosGuardados);
         const $container =$('#checkboxContainer');
-
         $container.empty();
 
         $.each(filtros, function(nombreCampo, configuracion) {
@@ -189,7 +188,8 @@
             let modos = funcionObtenerTipo(tipo);
 
             const checkboxHTML = `
-                <div class="filtro-fila">
+            <div class="columna">
+                <div class="fila">
                     <input type="checkbox" 
                         id="check_${nombreCampo}" 
                         data-campo="${nombreCampo}"
@@ -200,8 +200,9 @@
                     </label>
                     <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
                     </select>
-                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}"placeholder="Introduzca un valor" class = "filtro-select">
+                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select">
                     
+                </div>
                 </div>
             `; 
             $container.append(checkboxHTML);
@@ -220,7 +221,6 @@
             configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
             configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
         })
-        $("li > a.hidden").removeClass("hidden");
     };
 
 
@@ -315,6 +315,7 @@
                 success : function(response){
                         const datos = response.datos;
                         const paginacion = response.paginacion;
+                        $("li > a.hidden").removeClass("hidden");
                         console.log(datos, paginacion);
                         alert("+99999 social score");
                         cargarCabeceraTabla(datos);
