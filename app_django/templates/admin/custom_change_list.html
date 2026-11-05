@@ -178,6 +178,7 @@
     function renderizarCheckboxes(filtrosGuardados, funcionObtenerTipo) {
         if (!filtrosGuardados) return; 
 
+        const mostrarInput = (filtrosGuardados === getItemFiltro());
         const filtros = JSON.parse(filtrosGuardados);
         const $container =$('#checkboxContainer');
         $container.empty();
@@ -201,7 +202,7 @@
                     <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
                         <option disabled selected hidden> Seleccione una opcion </option>
                     </select>
-                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select">
+                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select ${mostrarInput ? '' : 'hidden'}">
                     
                 </div>
             </div>
@@ -536,8 +537,17 @@
             seleccionar ? "Deseleccionar todo" : "Seleccionar todo"
         );
     });
+    
+    $('#checkboxContainer').on('change', 'select', function() {
+        const estado = $("#filterButton").val().toLowerCase();
+        if (estado === "filtrar"){
+            ([null, "Todo"].includes($(this).val())) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+        }else if (estado === "calcular"){
+            ($(this).val() !== "Percentil" ) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+        }
+    });
 
-    $('#checkboxContainer').on('change', 'input, select', () => {
+    $('#checkboxContainer').on('change', 'input, select', function() {
         $('div.columna > p.warning').remove()
     });
     
