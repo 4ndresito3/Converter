@@ -199,11 +199,12 @@
                         ${nombreLimpio}
                     </label>
                     <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
+                        <option disabled selected hidden> Seleccione una opcion </option>
                     </select>
                     <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select">
                     
                 </div>
-                </div>
+            </div>
             `; 
             $container.append(checkboxHTML);
             if (modos.length <= 0){
@@ -236,14 +237,14 @@
             case "DecimalField":
             case "DateField":
             case "DateTimeField":
-                return [">", "<", "=", "!=", ">=", "<=", "in range"];
+                return ["Todo", ">", "<", "=", "!=", ">=", "<=", "in range"];
 
             case "BooleanField":
-                return ["=", "!="];
+                return ["Todo", "=", "!="];
 
             case "CharField":
             case "TextField":
-                return ["contains", "=", "!="];
+                return ["Todo", "contains", "=", "!="];
 
             default:
                 return [];
@@ -514,7 +515,20 @@
         e.preventDefault();
         // Guardamos checked, modo/filtro y valor
         const estado = $("#filterButton").val().toLowerCase();
-        if ( estado === "filtrar"){
+        $("div.columna > div.fila .warning").remove();
+        
+        let errores = false;
+        $('div.columna > div.fila input[type="checkbox"]:checked').each(function(){
+            if ($(this).siblings("select").val() === null && ["Id", "Identificador"].includes($(this).siblings("label").text().trim().toLowerCase())){
+                $(this).closest("div.columna").append(`
+                    <p class="warning">Debe seleccionar un método para ${estado} o deseleccionar este atributo</p>
+                `);
+                errores = true;
+            }
+        });
+        if (errores) return;
+
+        if (estado === "filtrar") {
             peticionFiltrarDatos();
         } else if (estado === "calcular") {
             peticionCalcularDatos();
