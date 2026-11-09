@@ -52,6 +52,7 @@ def parsear_csv(file_csv):
         data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
     except UnicodeDecodeError:
         data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', ''], encoding="latin1").fillna(0)
+    loggear("INFO", f"{file_csv.stem} - Primera columna: {repr(data_frame.columns[0])}")
     return data_frame
 
 def crear_mapa_alias(modelo):
