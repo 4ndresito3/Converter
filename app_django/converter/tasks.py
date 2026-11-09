@@ -30,10 +30,9 @@ def carga_asincrona(self,ruta_csv):
         modelo, year = csv_detection(file_csv.name)
         cargar_csv(file_csv, modelo, year)
     finally:
-        borrar_fichero.delay(ruta_csv)
+        borrar_fichero.apply_async(args=[ruta_csv],countdown=600)
 
-@shared_task
-def borrar_fichero(ruta_csv, time_sleep=600):
+@shared_task(queue="cola_borrar")
+def borrar_fichero(ruta_csv):
     path = Path(ruta_csv)
-    sleep(time_sleep)
     path.unlink(missing_ok=True)
