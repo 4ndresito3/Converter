@@ -4,6 +4,8 @@ from .functions import *
 from pathlib import Path
 from django.conf import settings
 from .models import *
+from django.db import IntegrityError, OperationalError
+from time import sleep
 
 @shared_task
 def add(x, y):
@@ -20,12 +22,18 @@ def revisar_watchfolder():
                 carga_asincrona.delay(str(archivo))
 
 
-@shared_task
-def carga_asincrona(ruta_csv):
+@shared_task(bind=True,max_retries=3, autoretry_for = [IntegrityError,OperationalError], default_retry_delay=3)
+def carga_asincrona(self,ruta_csv):
     file_csv = Path(ruta_csv)
 
     try:
         modelo, year = csv_detection(file_csv.name)
         cargar_csv(file_csv, modelo, year)
     finally:
-        file_csv.unlink(missing_ok=True)
+        borrar_fichero.delay(ruta_csv)
+
+@shared_task
+def borrar_fichero(ruta_csv, time_sleep=600):
+    path = Path(ruta_csv)
+    sleep(time_sleep)
+    path.unlink(missing_ok=True)
