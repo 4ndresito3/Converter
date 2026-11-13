@@ -6,7 +6,7 @@ SECTION_SKIPS = [
     # App labels
     "auth",
     # Models
-    "log", "watchfolder", "parametro", "identificador"
+    "log", "watchfolder", "parametro", "identificador","diccionarios"
 ]
 
 def custom_navigation(request):
@@ -55,6 +55,11 @@ def custom_navigation(request):
                     "title": _("Identificadores"),
                     "icon": "fingerprint",
                     "link": reverse_lazy("admin:converter_identificador_changelist")
+                },
+                {
+                    "title": _("Diccionarios"),
+                    "icon": "dictionary",
+                    "link": reverse_lazy("admin:converter_diccionarios_changelist")
                 }
             ]
         })
