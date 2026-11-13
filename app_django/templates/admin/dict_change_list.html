@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="{% static 'admin/js/vendor/jquery/jquery.min.js' %}" defer></script>
+<script src="{% static 'admin/js/jquery.init.js' %}" defer></script>
+<script src="{% static 'js/dictionary_editor.js' %}" defer></script>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/dictionary_editor.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dictionary-editor">
+    <p>Selecciona un modelo para añadir, editar o eliminar valores de sus claves existentes.</p>
+    <form id="dictionary-selector">
+        <div class="dictionary-selector-controls">
+        <label for="dictionary-choice">Modelo</label>
+        <select id="dictionary-choice" aria-describedby="dictionary-selector-error" disabled>
+            <option value="">Selecciona un modelo…</option>
+        </select>
+        <button type="submit" id="dictionary-load" disabled>Cargar</button>
+        </div>
+        <p id="dictionary-selector-error" class="dictionary-error" role="alert" hidden></p>
+        <p id="dictionary-status" role="status" aria-live="polite">Cargando modelos…</p>
+    </form>
+    <noscript>Activa JavaScript para utilizar el editor de diccionarios.</noscript>
+    <form id="dictionary-form" hidden>
+        <h2 id="dictionary-title"></h2>
+        <p id="dictionary-content-error" class="dictionary-error" role="alert" hidden></p>
+        <fieldset id="dictionary-fields" disabled>
+            <div id="dictionary-visual">
+                <p class="dictionary-hint">Pulsa + en una tarjeta para añadir un valor. Las claves son fijas.</p>
+                <div id="dictionary-entries"></div>
+            </div>
+        </fieldset>
+        <button type="submit" id="dictionary-save">Guardar cambios</button>
+        <p id="dictionary-save-error" class="dictionary-error" role="alert" hidden></p>
+        <p id="dictionary-save-status" role="status" aria-live="polite"></p>
+        <p id="dictionary-readonly" hidden>Sólo tienes permiso de lectura.</p>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+"""JSON endpoints for the dictionary editor; presentation lives in static JS/CSS."""
+
+from django.contrib.admin import site
+from django.db import transaction
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_GET, require_http_methods
+
+from .dictionary_forms import DictionaryEditorForm, validate_dictionary_values
+from .models import Diccionarios
+
+
+def editor_admin(request):
+    model_admin = site._registry[Diccionarios]
+    if not site.has_permission(request) or not model_admin.has_view_or_change_permission(request):
+        return None
+    return model_admin
+
+
+@never_cache
+@require_GET
+def dictionary_catalog(request):
+    model_admin = editor_admin(request)
+    if model_admin is None:
+        return JsonResponse({"error": "No tienes permiso para consultar los diccionarios."}, status=403)
+    dictionaries = [
+        {"id": item.pk, "modelo": item.modelo,
+        "url": reverse("converter:dictionary_detail", args=[item.pk])}
+        for item in model_admin.get_queryset(request).order_by("modelo")
+        if model_admin.has_view_or_change_permission(request, item)
+    ]
+    return JsonResponse({
+        "diccionarios": dictionaries,
+        "csrf_token": get_token(request),
+    })
+
+
+@never_cache
+@require_http_methods(["GET", "PUT"])
+@csrf_protect
+def dictionary_detail(request, pk):
+    model_admin = editor_admin(request)
+    if model_admin is None:
+        return JsonResponse({"error": "No tienes permiso para consultar los diccionarios."}, status=403)
+    try:
+        dictionary = model_admin.get_queryset(request).get(pk=pk)
+    except (Diccionarios.DoesNotExist, OverflowError):
+        return JsonResponse({"error": "El diccionario no existe."}, status=404)
+    if not model_admin.has_view_or_change_permission(request, dictionary):
+        return JsonResponse({"error": "No tienes permiso para consultar este diccionario."}, status=403)
+    can_edit = model_admin.has_change_permission(request, dictionary)
+    if request.method == "PUT":
+        if not can_edit:
+            return JsonResponse({"error": "Sólo tienes permiso de lectura."}, status=403)
+        if request.content_type != "application/json":
+            return JsonResponse({"error": "Envía el contenido como application/json."}, status=415)
+        try:
+            raw = request.body.decode("utf-8")
+        except UnicodeDecodeError:
+            return JsonResponse({"error": "El JSON debe estar codificado en UTF-8."}, status=400)
+        form = DictionaryEditorForm({"campos": raw})
+        if not form.is_valid():
+            return JsonResponse({"error": " ".join(form.errors["campos"])}, status=400)
+        with transaction.atomic():
+            # Validate against the current row, including changes made since loading the page.
+            try:
+                dictionary = model_admin.get_queryset(request).select_for_update().get(pk=pk)
+            except Diccionarios.DoesNotExist:
+                return JsonResponse({"error": "El diccionario ya no existe."}, status=404)
+            current = dictionary.campos
+            if not isinstance(current, dict) or any(
+                not isinstance(values, list) or any(not isinstance(value, str) for value in values)
+                for values in current.values()
+            ):
+                return JsonResponse({"error": "El diccionario no tiene un formato compatible con este editor."}, status=409)
+            errors = validate_dictionary_values(current, form.cleaned_data["campos"])
+            if errors:
+                return JsonResponse({"errors": errors}, status=400)
+            dictionary.campos = form.cleaned_data["campos"]
+            dictionary.save(update_fields=["campos"])
+    return JsonResponse({
+        "id": dictionary.pk,
+        "modelo": dictionary.modelo,
+        "campos": dictionary.campos,
+        "puede_editar": can_edit,
+    })

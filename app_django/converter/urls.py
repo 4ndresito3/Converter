@@ -1,9 +1,12 @@
 from django.urls import path
 from . import views
+from . import dictionary_views
 
 app_name = 'converter'
 
 urlpatterns = [
+    path("api/diccionarios/", dictionary_views.dictionary_catalog, name="dictionary_catalog"),
+    path("api/diccionarios/<int:pk>/", dictionary_views.dictionary_detail, name="dictionary_detail"),
     path("subir_csv/", views.API_mostrar_formulario, name="subir_csv"),
     path("converter_csv/", views.API_cargar_csv, name="converter_csv"),
     #path("estadisticas/", views.estadisticas, name="estadisticas"),
