@@ -12,6 +12,18 @@ class LogAdmin(ReadOnlyModelAdmin):
 class WatchFolderAdmin(admin.ModelAdmin):
     list_display = [atrib.name for atrib in WatchFolder._meta.fields]
 
+@register(Diccionarios)
+class DiccionariosAdmin(admin.ModelAdmin):
+    list_display = [atrib.name for atrib in Diccionarios._meta.fields]
+    change_list_template = "admin/dict_change_list.html"
+    readonly_fields = ("modelo", "campos")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 @register(Identificador)
 class IdentificadorAdmin(ReadOnlyModelAdmin):
     list_display = [atrib.name for atrib in Identificador._meta.fields]
