@@ -1,0 +1,38 @@
+<div id="{{ funcion }}PopupOverlay" class="popup-overlay hidden backdrop-blur-xs" style="width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; justify-content: center; align-items: center;"> 
+    <div id="{{ funcion }}PopupContent" class="popup-content" style="min-width: 30%; max-height: 70vh; background: white; padding: 20px; display: flex; flex-direction: column;"> 
+        <div class="flex justify-center">
+            <h1 class="bold" style="font-size: 2rem;">{{ titulo|default:"Titulo a cambiar" }}</h1>
+        </div>
+        <hr style="margin: 10px 0;"/>
+        
+        <form id="{{ funcion }}Form" action="{{ url }}" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+            {% csrf_token %}
+            <div id="{{ funcion }}CheckboxContainer" class="checkbox-container" style="flex-grow: 1; overflow-y: auto; padding-right: 10px;"> 
+                <!-- Los checkboxes generados por jQuery irán aquí -->
+            </div>
+            <hr style="margin: 10px 0;"/>
+            {% if mostrar_global_select %}
+            <div>
+                <input id="{{ funcion }}SeleccionarCheckbox" type="checkbox" value="Deseleccionar todo" style="margin: 0 0 10px 0;"> <label for="seleccionarCheckbox"> Seleccionar todo </label>
+            </div>
+            {% endif %}
+            <div style="flex-shrink: 0;"> 
+                <ul class="buttonContainer">
+                    <li class="popupButton danger cancelar" onclick="closeMenu(); return false;">Cerrar</li>
+                    <li class="popupButton aceptar"><input type="submit" id="{{ funcion }}Button" value="{{ funcion|title }}" style="cursor: pointer;"/></li>
+                </ul>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    $(document).on('mousedown', function(event) {
+        if ($(event.target).is("div[id$='PopupOverlay']")) {
+            closeMenu();
+        }
+    });
+    function closeMenu(){
+        $("div[id$='PopupOverlay']").addClass('hidden').css('display', 'none');
+    }
+</script>
