@@ -85,6 +85,7 @@ class Diccionarios(models.Model):
         unique=True
     )
     campos = models.JSONField(default=dict)
+    claves_faltantes = models.JSONField(default=list, blank=True, null=True)
 
     def __str__(self):
         return self.modelo

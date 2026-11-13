@@ -22,15 +22,39 @@ def revisar_watchfolder():
                 carga_asincrona.delay(str(archivo))
 
 
+def comprobar_claves(file_csv,diccionario):
+    data_frame = parsear_csv(file_csv)
+    campos = diccionario.campos
+    claves_faltantes = []
+    for col in data_frame:
+        if col not in campos:
+            claves_faltantes.append(col)
+    return claves_faltantes
+
 @shared_task(bind=True,max_retries=3, autoretry_for = [IntegrityError,OperationalError], default_retry_delay=3)
 def carga_asincrona(self,ruta_csv):
     file_csv = Path(ruta_csv)
-
+    claves_faltantes = False
     try:
         modelo, year = csv_detection(file_csv.name)
+        #comprobar si todos las claves están en el diccionario
+        diccionario = Diccionarios.objects.get(modelo=modelo.__name__)
+        claves = comprobar_claves(file_csv,diccionario)
+        if claves:
+            claves_faltantes = True
+            #añadir al modelo para indicar que faltan
+            pendientes = diccionario.claves_faltantes or {}
+            pendientes[file_csv.name] = claves
+
+            diccionario.claves_faltantes = pendientes
+            diccionario.save(update_fields=["claves_faltantes"])
+            raise ValueError(
+                f"Alguno de los campos no se encuentran en el diccionario del modelo: {modelo}. Añadalo/s para poder terminar la carga"
+            )
         cargar_csv(file_csv, modelo, year)
     finally:
-        borrar_fichero.apply_async(args=[ruta_csv],countdown=600)
+        if not claves_faltantes:
+            borrar_fichero.apply_async(args=[ruta_csv],countdown=600)
 
 @shared_task(queue="cola_borrar")
 def borrar_fichero(ruta_csv):
