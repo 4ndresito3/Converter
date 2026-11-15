@@ -22,14 +22,19 @@ def revisar_watchfolder():
                 carga_asincrona.delay(str(archivo))
 
 
-def comprobar_claves(file_csv,diccionario):
+def comprobar_claves(file_csv, diccionario):
     data_frame = parsear_csv(file_csv)
-    campos = diccionario.campos
-    claves_faltantes = []
-    for col in data_frame:
-        if col not in campos:
-            claves_faltantes.append(col)
-    return claves_faltantes
+
+    campos = {
+        alias
+        for aliases in diccionario.campos.values()
+        for alias in aliases
+    }
+
+    return [
+        col for col in data_frame.columns[5:]
+        if col not in campos
+    ]
 
 @shared_task(bind=True,max_retries=3, autoretry_for = [IntegrityError,OperationalError], default_retry_delay=3)
 def carga_asincrona(self,ruta_csv):
