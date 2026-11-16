@@ -18,7 +18,9 @@
             {% endif %}
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
-                    <li class="popupButton danger cancelar" onclick="closeMenu(); return false;">Cerrar</li>
+                    {% if not esconder_boton_cerrar %}
+                        <li class="popupButton danger cancelar" onclick="closeMenu(); return false;">Cerrar</li>
+                    {% endif %}
                     <li class="popupButton aceptar"><input type="submit" id="{{ funcion }}Button" value="{{ funcion|title }}" style="cursor: pointer;"/></li>
                 </ul>
             </div>
@@ -27,11 +29,13 @@
 </div>
 
 <script>
+    {% if not esconder_boton_cerrar %}
     $(document).on('mousedown', function(event) {
         if ($(event.target).is("div[id$='PopupOverlay']")) {
             closeMenu();
         }
     });
+    {% endif %}
     function closeMenu(){
         $("div[id$='PopupOverlay']").addClass('hidden').css('display', 'none');
     }
