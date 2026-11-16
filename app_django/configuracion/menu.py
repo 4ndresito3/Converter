@@ -47,11 +47,6 @@ def custom_navigation(request):
                     "link": reverse_lazy("admin:converter_log_changelist")
                 },
                 {
-                    "title": _("Parámetros"),
-                    "icon": "settings",
-                    "link": reverse_lazy("admin:converter_parametro_changelist")
-                },
-                {
                     "title": _("Identificadores"),
                     "icon": "fingerprint",
                     "link": reverse_lazy("admin:converter_identificador_changelist")
