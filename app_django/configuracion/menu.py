@@ -1,6 +1,8 @@
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from django.contrib import admin
+from django.utils.html import format_html
+from converter.models import *
 
 SECTION_SKIPS = [
     # App labels
@@ -30,6 +32,10 @@ def custom_navigation(request):
         ],
     })
 
+    hay_claves_faltantes = any(
+        Diccionarios.objects.values_list("claves_faltantes", flat=True)
+    )
+
     if request.user.is_superuser:
         navigation.append({
             "title": _("Herramientas Avanzadas"),
@@ -57,9 +63,16 @@ def custom_navigation(request):
                     "link": reverse_lazy("admin:converter_identificador_changelist")
                 },
                 {
-                    "title": _("Diccionarios"),
+                    "title": (
+                        format_html(
+                            '<span style="color: #dc2626;">{}</span>',
+                            _("Diccionarios"),
+                        )
+                        if hay_claves_faltantes
+                        else _("Diccionarios")
+                    ),
                     "icon": "dictionary",
-                    "link": reverse_lazy("admin:converter_diccionarios_changelist")
+                    "link": reverse_lazy("admin:converter_diccionarios_changelist"),
                 }
             ]
         })
