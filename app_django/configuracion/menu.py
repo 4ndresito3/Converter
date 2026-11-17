@@ -26,6 +26,11 @@ def custom_navigation(request):
                 "title": _("Subir CSV"),
                 "icon": "upload_file",
                 "link": reverse_lazy("converter:subir_csv")
+            },
+            {
+                "title": _("Comparar"),
+                "icon": "compare_arrows",
+                "link": reverse_lazy("converter:API_multitablas")
             }
         ],
     })
