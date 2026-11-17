@@ -1,5 +1,7 @@
 """JSON endpoints for the dictionary editor; presentation lives in static JS/CSS."""
 
+import json
+
 from django.contrib.admin import site
 from django.db import transaction
 from django.http import JsonResponse
@@ -10,6 +12,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .dictionary_forms import DictionaryEditorForm, validate_dictionary_values
+from .csv_reprocessing import reactivate_pending_csvs
 from .models import Diccionarios
 
 
@@ -18,6 +21,29 @@ def editor_admin(request):
     if not site.has_permission(request) or not model_admin.has_view_or_change_permission(request):
         return None
     return model_admin
+
+
+def pending_aliases(dictionary):
+    """Group repeated CSV headers, retaining the files where they were detected."""
+    pending = dictionary.claves_faltantes or {}
+    # Older rows may contain a plain list instead of a mapping of filenames.
+    groups = pending if isinstance(pending, dict) else {"": pending}
+    aliases = {}
+    for filename, values in groups.items():
+        if not isinstance(values, list) or any(not isinstance(alias, str) for alias in values):
+            raise ValueError("El formato de los alias pendientes no es válido.")
+        for alias in values:
+            files = aliases.setdefault(alias, [])
+            if filename and filename not in files:
+                files.append(filename)
+    return aliases
+
+
+def compatible_fields(fields):
+    return isinstance(fields, dict) and all(
+        isinstance(values, list) and all(isinstance(value, str) for value in values)
+        for values in fields.values()
+    )
 
 
 @never_cache
