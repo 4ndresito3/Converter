@@ -6,6 +6,7 @@ app_name = 'converter'
 
 urlpatterns = [
     path("api/diccionarios/", dictionary_views.dictionary_catalog, name="dictionary_catalog"),
+    path("api/diccionarios/asignar-alias/", dictionary_views.dictionary_assign_aliases, name="dictionary_assign_aliases"),
     path("api/diccionarios/<int:pk>/", dictionary_views.dictionary_detail, name="dictionary_detail"),
     path("subir_csv/", views.API_mostrar_formulario, name="subir_csv"),
     path("converter_csv/", views.API_cargar_csv, name="converter_csv"),

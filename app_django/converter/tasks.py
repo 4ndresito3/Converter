@@ -4,7 +4,7 @@ from .functions import *
 from pathlib import Path
 from django.conf import settings
 from .models import *
-from django.db import IntegrityError, OperationalError
+from django.db import IntegrityError, OperationalError, transaction
 from time import sleep
 
 @shared_task
@@ -43,16 +43,20 @@ def carga_asincrona(self,ruta_csv):
     try:
         modelo, year = csv_detection(file_csv.name)
         #comprobar si todos las claves están en el diccionario
-        diccionario = Diccionarios.objects.get(modelo=modelo.__name__)
-        claves = comprobar_claves(file_csv,diccionario)
+        # Share the row lock with alias assignment so imports cannot overwrite
+        # each other's pending headers or restore already resolved aliases.
+        with transaction.atomic():
+            diccionario = Diccionarios.objects.select_for_update().get(modelo=modelo.__name__)
+            claves = comprobar_claves(file_csv, diccionario)
+            if claves:
+                claves_faltantes = True
+                pendientes = diccionario.claves_faltantes or {}
+                if isinstance(pendientes, list):
+                    pendientes = {"": pendientes}
+                pendientes[file_csv.name] = claves
+                diccionario.claves_faltantes = pendientes
+                diccionario.save(update_fields=["claves_faltantes"])
         if claves:
-            claves_faltantes = True
-            #añadir al modelo para indicar que faltan
-            pendientes = diccionario.claves_faltantes or {}
-            pendientes[file_csv.name] = claves
-
-            diccionario.claves_faltantes = pendientes
-            diccionario.save(update_fields=["claves_faltantes"])
             raise ValueError(
                 f"Alguno de los campos no se encuentran en el diccionario del modelo: {modelo}. Añadalo/s para poder terminar la carga"
             )
