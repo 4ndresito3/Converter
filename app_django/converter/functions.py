@@ -290,11 +290,9 @@ def get_all_models():
     from django.apps import apps
     modelos = list(apps.get_app_config('converter').get_models())
     modelos_a_excluir = ['Parametro', 'WatchFolder', 'Log', 'Estrato', 'Segmento', 'Canton', 'Parroquia', 'Identificador']
-    modelos_filtrados = [m for m in modelos if m.__name__ not in modelos_a_excluir]
-    
-    return [(modelo.__name__, modelo.__name__) for modelo in modelos_filtrados]
+    return [m for m in modelos if m.__name__ not in modelos_a_excluir]
 
-def get_atributos(modelo,app_label):
+def get_atributos(modelo,app_label="converter"):
     try:
         ModeloRef = apps.get_model(app_label,modelo)
         return ModeloRef._meta.get_fields(),ModeloRef
@@ -339,10 +337,7 @@ def filtrar_modelo(modelo, filtros):
         if valor in [None, ""]:
             continue
         if atributo not in campos or modo not in operadores:
-            return JsonResponse(
-                {"error": "Atributo u operador no válido"},
-                status=400,
-            )
+            raise ValueError(f"Atributo '{atributo}' u operador '{modo}' no válido")
         condicion = {
             f"{atributo}__{operadores[modo]}": (valor if operadores[modo] != "range" else [item.strip() for item in str(valor).split(",")]) 
         }
