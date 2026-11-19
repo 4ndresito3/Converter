@@ -2,7 +2,7 @@
 {% load i18n static %}
 
 {% block extrastyle %}
-    <link rel="stylesheet" href="{% static 'css/filtros.css' %}">
+    <link rel="stylesheet" href="{% static 'css/filtros.css' %}?v=provincias-multiple">
     {{ block.super }}
 {% endblock %}
 
@@ -75,18 +75,18 @@
     const model = "{{ opts.model_name }}";
     let pagina = 1;
     let lastUrl;
+    let filtrosListos;
     // Init at start of page
     // TODO: Set logic for refreshment of data
     $(document).ready( () => {
-        if (!getItemFiltro()){
-            fetchData();
-        }
+        filtrosListos = fetchData();
     });
     function setTitulo(titulo){
         $("#popupContent h1.bold").text(titulo);
     }
     // Function definition
-    function openFilterMenu(){
+    async function openFilterMenu(){
+        await (filtrosListos || fetchData());
         const popup = $("#popupOverlay");
         popup.removeClass('hidden').css('display', 'flex');
         setTitulo("Filtro de Modelo");
@@ -140,7 +140,7 @@
     function setItemFiltro(data){
         const calculos = JSON.parse(getItemCalculo()) ?? {};
         for (const key of Object.keys(data)){
-            filtro = data[key];
+            const filtro = data[key];
             if(filtro.filtrar) {
                 if (calculos[key]) continue;
                 calculos[key] = filtro;
@@ -165,14 +165,71 @@
     }
 
     function fetchData(){
-        fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
+        return fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
         .then(response => response.json())
         .then(data => {
-            localStorage.setItem(`display_${model}`, JSON.stringify(data.display));
+            // Add newly available fields while preserving the user's saved filters.
+            const guardados = JSON.parse(getItemFiltro() || "{}");
+            for (const [campo, configuracion] of Object.entries(data.filtros)) {
+                if (guardados[campo]) {
+                    for (const propiedad of ["filtrar", "modo", "valor"]) {
+                        if (propiedad in guardados[campo]) configuracion[propiedad] = guardados[campo][propiedad];
+                    }
+                }
+                if (configuracion.opciones) normalizarSeleccionProvincias(configuracion);
+            }
+            const display = JSON.parse(localStorage.getItem(`display_${model}`) || "{}");
+            localStorage.setItem(`display_${model}`, JSON.stringify({...data.display, ...display}));
             setItemFiltro(data.filtros);
         }).catch(error => {
             console.error("Hubo un problema al conseguir los atributos: ", error);
         });
+    }
+
+    function normalizarSeleccionProvincias(configuracion) {
+        // Translate saved text filters into the equivalent province selection.
+        if (!Array.isArray(configuracion.valor)) {
+            const texto = String(configuracion.valor || "");
+            configuracion.valor = configuracion.opciones.filter(nombre =>
+                configuracion.modo === "contains"
+                    ? nombre.toLocaleLowerCase().includes(texto.toLocaleLowerCase())
+                    : nombre === texto);
+            if (texto && configuracion.modo !== "Todo") {
+                configuracion.modo = configuracion.modo === "!=" ? "not in" : "in";
+            } else {
+                configuracion.modo = "Todo";
+            }
+        }
+    }
+
+    function leerValorFiltro(nombreCampo) {
+        const control = $(`#valor_${nombreCampo}`);
+        if (control.is("details")) {
+            return control.find('input:checked').map(function() { return this.value; }).get();
+        }
+        return control.val();
+    }
+
+    function actualizarResumenProvincias(control) {
+        const seleccion = control.find('input:checked').map(function() { return this.value.trim(); }).get();
+        control.find('summary').text(seleccion.length
+            ? `Provincias (${seleccion.length}): ${seleccion.slice(0, 2).join(", ")}${seleccion.length > 2 ? "…" : ""}`
+            : "Seleccionar provincias…");
+    }
+
+    function crearSelectorProvincias(nombreCampo, configuracion) {
+        const control = $("<details>", {
+            id: `valor_${nombreCampo}`, name: "valor", class: "selector-provincias",
+        }).append($("<summary>"));
+        const lista = $("<div>", {class: "opciones-provincias", role: "group", "aria-label": "Provincias"});
+        configuracion.opciones.forEach(nombre => {
+            const casilla = $("<input>", {type: "checkbox", value: nombre})
+                .prop("checked", configuracion.valor.includes(nombre));
+            lista.append($("<label>").append(casilla, $("<span>").text(nombre.trim())));
+        });
+        control.append(lista);
+        actualizarResumenProvincias(control);
+        $(`#valor_${nombreCampo}`).replaceWith(control);
     }
 
     function renderizarCheckboxes(filtrosGuardados, funcionObtenerTipo) {
@@ -187,6 +244,8 @@
             const nombreLimpio = nombreCampo.replace(/_/g, ' ').replace(/ny/, "ñ");
             let tipo = configuracion.tipo;
             let modos = funcionObtenerTipo(tipo);
+            const seleccionProvincias = mostrarInput && Array.isArray(configuracion.opciones);
+            if (seleccionProvincias) modos = ["Todo", "in", "not in"];
 
             const checkboxHTML = `
             <div class="columna">
@@ -199,7 +258,7 @@
                     <label for="check_${nombreCampo}" class="text-sm font-medium text-gray-700 capitalize">
                         ${nombreLimpio}
                     </label>
-                    <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
+                    <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" aria-label="Operador de ${nombreLimpio}">
                         <option disabled selected hidden> Seleccione una opcion </option>
                     </select>
                     <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select ${mostrarInput ? '' : 'hidden'}">
@@ -208,20 +267,25 @@
             </div>
             `; 
             $container.append(checkboxHTML);
+            if (seleccionProvincias) crearSelectorProvincias(nombreCampo, configuracion);
             if (modos.length <= 0){
                 hideModes(`#modo_${nombreCampo}`);
                 hideModes(`#valor_${nombreCampo}`);
                 return;
             }
             modos.forEach(modo => {
-                $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(modo));  
+                const etiqueta = {in: "Incluir", "not in": "Excluir"}[modo] || modo;
+                $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(etiqueta));
             });
             if (modos.includes(configuracion.modo)) {
                 $(`#modo_${nombreCampo}`).val(configuracion.modo);
             }
-            $(`#valor_${nombreCampo}`).val(configuracion.valor);
+            if (!seleccionProvincias) $(`#valor_${nombreCampo}`).val(configuracion.valor);
             configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
-            configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
+            const mostrarValor = configuracion.filtrar && (mostrarInput
+                ? !["Todo", "", null].includes(configuracion.modo)
+                : configuracion.modo === "Percentil");
+            mostrarValor ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
         })
     };
 
@@ -285,7 +349,7 @@
         if (!filtros[nombreCampo]) return;
 
         const tipoFiltro = $(`#modo_${nombreCampo}`).val();
-        const valor = $(`#valor_${nombreCampo}`).val();
+        const valor = leerValorFiltro(nombreCampo);
 
         filtros[nombreCampo].modo = tipoFiltro;
         filtros[nombreCampo].valor = valor;
@@ -319,14 +383,13 @@
                         const paginacion = response.paginacion;
                         $("li > a.hidden").removeClass("hidden");
                         console.log(datos, paginacion);
-                        alert("+99999 social score");
                         cargarCabeceraTabla(datos);
                         cargarDatosTabla(datos);
                         actualizarPaginador(paginacion);
                 },
                 error: function(error){
                         //codigo error
-                        alert("Ding ding ding! Dummy detected!!111!!!!!!!1!!!!!111!1");
+                        alert(error.responseJSON?.error || "No se pudieron aplicar los filtros. Vuelve a intentarlo.");
                 }
         });
     }
@@ -442,23 +505,26 @@
     function formularioValido(estado){
         $('div.columna > p.warning').remove()
         let esValido = true;
-        $('div.columna > div.fila input[type="checkbox"]:checked').each(function(){
+        $('#checkboxContainer .fila > input[type="checkbox"]:checked').each(function(){
             // Nos saltamos las comprobaciones para Id e Identificador
             if (["id", "identificador"].includes($(this).siblings("label").text().trim().toLowerCase())) return true;
             
             // Comprobamos que el select sea válido
-            if ($(this).siblings("select").val() === null){
+            const modo = $(this).siblings('[name="modo"]').val();
+            const valor = String(leerValorFiltro($(this).data('campo')) ?? "").trim();
+            if (modo === null){
                 $(this).closest("div.columna").append(`
                     <p class="warning">Debe seleccionar un método para ${estado} o deseleccionar este atributo</p>
                 `);
                 esValido = false;
             } else 
             // Comprobamos que haya un valor dependiendo de si "estado" es filtrar con un modo que necesite un valor
-            if((estado === "filtrar" && $(this).siblings("select").val() !== "Todo" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))
-            || (estado === "calcular" && $(this).siblings("select").val() === "Percentil" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))){
-                $(this).closest("div.columna").append(`
-                    <p class="warning">Debe introducir un valor en la casilla</p>
-                `);
+            if((estado === "filtrar" && modo !== "Todo" && valor === "")
+            || (estado === "calcular" && modo === "Percentil" && valor === "")){
+                const mensaje = $(this).siblings('.selector-provincias').length
+                    ? "Selecciona al menos una provincia"
+                    : "Debe introducir un valor en la casilla";
+                $(this).closest("div.columna").append($('<p>', {class: 'warning', text: mensaje}));
                 esValido = false;
             }
         });
@@ -471,7 +537,7 @@
         if (!filtrosGuardados) return;
         const filtros = JSON.parse(filtrosGuardados);
 
-        $('#checkboxContainer input[type="checkbox"]').each(function() {
+        $('#checkboxContainer .fila > input[type="checkbox"]').each(function() {
             const nombreCampo = $(this).data('campo');
             const estaMarcado = $(this).is(':checked');
 
@@ -481,7 +547,7 @@
         });
         setItemFiltro(filtros);
 
-        $("#checkboxContainer select, #checkboxContainer input").each(function () {
+        $('#checkboxContainer .fila > input[type="checkbox"]').each(function () {
             guardarModoValor(setItemFiltro, getItemFiltro(), $(this).data("campo"));
         });
 
@@ -498,7 +564,7 @@
 
     function peticionCalcularDatos(){
 
-        $("#checkboxContainer select, #checkboxContainer input").each(function () {
+        $('#checkboxContainer .fila > input[type="checkbox"]').each(function () {
             guardarModoValor(setItemCalculo, getItemCalculo(), $(this).data("campo"));
         });
         pagina = 1;
@@ -516,20 +582,22 @@
         }
     });
 
-    $('#checkboxContainer').on('change', 'input[type="checkbox"]', function() {
+    $('#checkboxContainer').on('change', '.fila > input[type="checkbox"]', function() {
         const nombreCampo = $(this).data('campo');
         if (["id", "identificador"].includes(nombreCampo.toLowerCase())) return;
         const estaMarcado = $(this).is(':checked');
-        const select = $(this).siblings("select");
-        const valor = $(this).siblings('input[type="text"]');
+        const select = $(this).siblings('[name="modo"]');
+        const valor = $(this).siblings('[name="valor"]');
         estaMarcado ? showModes(select) : hideModes(select);
-        estaMarcado ? showModes(valor) : hideModes(valor);
+        const calculando = $("#filterButton").val().toLowerCase() === "calcular";
+        const mostrarValor = estaMarcado && (calculando ? select.val() === "Percentil" : ![null, "Todo"].includes(select.val()));
+        mostrarValor ? showModes(valor) : hideModes(valor);
     });
 
     $("#seleccionarCheckbox").on("change", function () {
         const seleccionar = this.checked;
 
-        $("#checkboxContainer input[type='checkbox']")
+        $("#checkboxContainer .fila > input[type='checkbox']")
             .prop("checked", seleccionar)
             .trigger("change");
 
@@ -537,13 +605,25 @@
             seleccionar ? "Deseleccionar todo" : "Seleccionar todo"
         );
     });
+
+    $('#checkboxContainer').on('change', '.selector-provincias input', function() {
+        actualizarResumenProvincias($(this).closest('details'));
+    });
+
+    $('#checkboxContainer').on('keydown', '.selector-provincias', function(event) {
+        if (event.key === "Escape") {
+            this.open = false;
+            $(this).find('summary').trigger('focus');
+            event.stopPropagation();
+        }
+    });
     
-    $('#checkboxContainer').on('change', 'select', function() {
+    $('#checkboxContainer').on('change', 'select[name="modo"]', function() {
         const estado = $("#filterButton").val().toLowerCase();
         if (estado === "filtrar"){
-            ([null, "Todo"].includes($(this).val())) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+            ([null, "Todo"].includes($(this).val())) ? hideModes($(this).siblings('[name="valor"]')) : showModes($(this).siblings('[name="valor"]'));
         }else if (estado === "calcular"){
-            ($(this).val() !== "Percentil" ) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+            ($(this).val() !== "Percentil" ) ? hideModes($(this).siblings('[name="valor"]')) : showModes($(this).siblings('[name="valor"]'));
         }
     });
 

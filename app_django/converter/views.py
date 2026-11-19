@@ -23,6 +23,7 @@ import statistics   ## For mode
 import json
 
 from .models import WatchFolder
+from .campos_modelo import tiene_provincia_identificador
 
 def API_cargar_csv(request):
     files_csv = request.FILES.getlist("file")
@@ -62,6 +63,21 @@ def API_auto_parametro_completo(request, app_label, model_name):
             field.name: {"filtrar": True, "modo": "", "tipo": field.__class__.__name__, "valor": ""} 
             for field in ModeloRef._meta.get_fields()
         }
+        if tiene_provincia_identificador(ModeloRef):
+            from .models import Provincias
+            display_data["provincia"] = True
+            filtros_data["provincia"] = {
+                "filtrar": True, "modo": "Todo", "tipo": "CharField", "valor": [],
+                "opciones": [nombre for _, nombre in Provincias.choices],
+            }
+            # Keep filters and generated tables in the admin's column order.
+            modelo_admin = site._registry.get(ModeloRef)
+            if modelo_admin is not None:
+                columnas = modelo_admin.get_list_display(request)
+                orden = [campo for campo in columnas if campo in filtros_data]
+                orden.extend(campo for campo in filtros_data if campo not in orden)
+                display_data = {campo: display_data[campo] for campo in orden}
+                filtros_data = {campo: filtros_data[campo] for campo in orden}
         
         return JsonResponse({
             "display": display_data,
@@ -458,6 +474,8 @@ def API_aplicar_filtros(request,app_label, model_name):
 
         except json.JSONDecodeError:
             return JsonResponse({"status": "error", "message": "JSON invalid"}, status=404)
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=400)
     return JsonResponse({"status": "error" , "message": "Método no permitido"}, status = 405)
 
 class API_aplicar_calculos(View):
@@ -512,7 +530,10 @@ class API_aplicar_calculos(View):
         pagina = int(data.get("pagina"))
         limite = int(data.get("limite"))
         
-        query_set, atributos_relevantes = filtrar_modelo(modelo, filtros)
+        try:
+            query_set, atributos_relevantes = filtrar_modelo(modelo, filtros)
+        except ValueError as error:
+            return JsonResponse({"error": str(error)}, status=400)
         
         calculos_orm = {}
         calculos_normales = []

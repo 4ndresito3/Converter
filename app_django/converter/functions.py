@@ -2116,6 +2116,7 @@ def get_atributos(modelo,app_label):
         return "error"
 
 def filtrar_modelo(modelo, filtros):
+    from .campos_modelo import incluir_provincia, tiene_provincia_identificador
     operadores = {
         "=": "exact",
         "!=": "exact",
@@ -2130,7 +2131,9 @@ def filtrar_modelo(modelo, filtros):
         field.name
         for field in modelo._meta.concrete_fields
     ]
-    query_set = modelo.objects.all()
+    if tiene_provincia_identificador(modelo):
+        campos.append("provincia")
+    query_set = incluir_provincia(modelo.objects.all())
     # recorro los atributos aplicando filtros si: 1º son atributos que deben mostrarse, 2º si tienen valor de filtro.
     atributos_relevantes = []
     for atributo, filtro in filtros.items():
@@ -2141,6 +2144,8 @@ def filtrar_modelo(modelo, filtros):
         ### Si recibimos que no se filtran no se filtran entonces
         if not filtrar:
             continue
+        if atributo not in campos:
+            raise ValueError("Atributo no válido")
 
         ### Guardamos todos aquellos atributos que sean pedidos en la request
         atributos_relevantes.append(atributo)
@@ -2150,13 +2155,22 @@ def filtrar_modelo(modelo, filtros):
         elif tipo not in ["BooleanField"]:
             query_set = query_set.exclude(**{f"{atributo}__in": ["-1", "-"]})
 
-        if valor in [None, ""]:
+        if modo in ["in", "not in"]:
+            from .models import Provincias
+            if atributo != "provincia" or not tiene_provincia_identificador(modelo):
+                raise ValueError("La selección múltiple solo está disponible para provincias")
+            if not isinstance(valor, list) or not valor:
+                raise ValueError("Selecciona al menos una provincia")
+            if any(not isinstance(nombre, str) or nombre not in Provincias.labels for nombre in valor):
+                raise ValueError("La selección contiene una provincia no válida")
+            condicion = {"provincia__in": valor}
+            query_set = query_set.exclude(**condicion) if modo == "not in" else query_set.filter(**condicion)
             continue
-        if atributo not in campos or modo not in operadores:
-            return JsonResponse(
-                {"error": "Atributo u operador no válido"},
-                status=400,
-            )
+
+        if valor in [None, ""] or modo == "Todo":
+            continue
+        if modo not in operadores:
+            raise ValueError("Operador no válido")
         condicion = {
             f"{atributo}__{operadores[modo]}": (valor if operadores[modo] != "range" else [item.strip() for item in str(valor).split(",")])
         }
