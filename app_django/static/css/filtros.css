@@ -1,4 +1,4 @@
-#popupOverlay {
+.popup-overlay {
     z-index: 9999;
     background-color: rgba(57, 69, 87, 0.8);
 }
@@ -35,26 +35,26 @@
     background-color: rgb(22, 186, 0);
 }
 
-#checkboxContainer .columna {
+.checkbox-container .columna {
     display: flex;
     flex-direction: column;
     border-bottom: 1px solid #edf0f3;
 }
 
-#checkboxContainer .fila {
+.checkbox-container .fila {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 8px 0;
 }
 
-#checkboxContainer .fila label {
+.checkbox-container .fila label {
     flex: 1;
     min-width: 0;
     margin: 0;
 }
 
-#checkboxContainer .filtro-select {
+.checkbox-container .filtro-select {
     box-sizing: border-box;
     flex: 0 0 150px;
     width: 150px;
@@ -73,11 +73,11 @@
     appearance: auto;
 }
 
-#checkboxContainer .filtro-select:hover {
+.checkbox-container .filtro-select:hover {
     border-color: #417690;
 }
 
-#checkboxContainer .filtro-select:focus {
+.checkbox-container .filtro-select:focus {
     outline: 2px solid #417690;
     outline-offset: 2px;
 }

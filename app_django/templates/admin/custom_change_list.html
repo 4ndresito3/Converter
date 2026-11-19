@@ -6,11 +6,6 @@
     {{ block.super }}
 {% endblock %}
 
-{% block extrahead %}
-    {{ block.super }}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-{% endblock %}
-
 {% block object-tools %}
     {{ block.super }}
     
@@ -25,579 +20,551 @@
 {% endblock %}
 
 {% block footer %}
-{{ block.super }}
-<div id="popupOverlay" class="hidden backdrop-blur-xs" style="width: 100vw; height: 100vh; position: fixed; top: 0; left: 0; justify-content: center; align-items: center;"> <!-- Fondo del overlay -->
-    <div id="popupContent" style="min-width: 30%; max-height: 70vh; background: white; padding: 20px; display: flex; flex-direction: column;"> 
+    {{ block.super }}
+    <!-- Popup de filtrado -->
+    {% url 'converter:API_filtros' opts.app_label opts.model_name as url_filtrar %}
+    {% include "components/popup.html" with titulo="Filtro de Modelo" funcion="filtrar" url=url_filtrar mostrar_global_select=True %}
+    <!-- End Popup filtrado -->
+
+    <!-- Popup de Calculado -->
+    {% url 'converter:API_calculos' opts.app_label opts.model_name as url_calcular %}
+    {% include "components/popup.html" with titulo="Calcular y ..." funcion="calcular" url=url_calcular %}
+    <!-- End Popup Calculado -->
+
+    <div id="popUpSearch" class="hidden">
         <div class="flex justify-center">
-            <h1 class="bold" style="font-size: 2rem;">Filtro de Modelo</h1>
+            <h1 class="tituloPagina">Buscador de página</h1>
         </div>
-        <hr style="margin: 10px 0;"/>
-        <form id="filtrarForm"action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
+        <form id="buscadorPagina"action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
             {% csrf_token %}
-            <div id="checkboxContainer" style="flex-grow: 1; overflow-y: auto; padding-right: 10px;"> 
-                <!-- Los checkboxes generados por jQuery irán aquí -->
+            <div id="popUpSearchContent">
+                <input id="paginaInput" type="text" name="pagina" placeholder="Introduzca una página a buscar"> 
             </div>
-            <hr style="margin: 10px 0;"/>
-            <div>
-                <input id="seleccionarCheckbox" type="checkbox" value="Deseleccionar todo" style="margin: 0 0 10px 0;"> <label for="seleccionarCheckbox"> Seleccionar todo </label>
-            </div>
-            <div style="flex-shrink: 0;"> 
-                <ul class="buttonContainer">
-                    <li class="popupButton danger cancelar" onclick="closeFilterMenu(); return false;">Cerrar</li>
-                    <li class="popupButton aceptar"><input type="submit" id="filterButton" value="Filtrar" /></li>
-                </ul>
+                <div> 
+                    <ul class="buttonContainer">
+                        <li class="popupButton danger" onclick="closePopUpSearch(); return false;">Cerrar</li>
+                        <li class="popupButton"><input type="submit" id="pageButton" value="Buscar" /></li>
+                    </ul>
             </div>
         </form>
     </div>
-</div>
-
-<div id="popUpSearch" class="hidden">
-    <div class="flex justify-center">
-        <h1 class="tituloPagina">Buscador de página</h1>
-    </div>
-    <form id="buscadorPagina"action="" method="post" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0;">
-        {% csrf_token %}
-        <div id="popUpSearchContent">
-            <input id="paginaInput" type="text" name="pagina" placeholder="Introduzca una página a buscar"> 
-        </div>
-            <div> 
-                <ul class="buttonContainer">
-                    <li class="popupButton danger" onclick="closePopUpSearch(); return false;">Cerrar</li>
-                    <li class="popupButton"><input type="submit" id="pageButton" value="Buscar" /></li>
-                </ul>
-        </div>
-    </form>
-</div>
-
-<script>
-    // Start of JS
-    const app = "{{ opts.app_label }}";
-    const model = "{{ opts.model_name }}";
-    let pagina = 1;
-    let lastUrl;
-    // Init at start of page
-    // TODO: Set logic for refreshment of data
-    $(document).ready( () => {
-        if (!getItemFiltro()){
-            fetchData();
-        }
-    });
-    function setTitulo(titulo){
-        $("#popupContent h1.bold").text(titulo);
-    }
-    // Function definition
-    function openFilterMenu(){
-        const popup = $("#popupOverlay");
-        popup.removeClass('hidden').css('display', 'flex');
-        setTitulo("Filtro de Modelo");
-        popup.find("#filterButton").val("Filtrar")
-        renderizarCheckboxes(getItemFiltro(), obtenerModoTipo);
-    }
-
-    function closeFilterMenu(){
-        $("#popupOverlay").addClass('hidden').css('display', 'none');
-    }
-
-    function openCalcMenu(){
-        const popup = $("#popupOverlay");
-        popup.removeClass('hidden').css('display', 'flex');
-        setTitulo("Calcular y ...");
-        popup.find("#filterButton").val("Calcular")
-        renderizarCheckboxes(getItemCalculo(), obtenerCalculoTipo);
-    }
-
-    function openPageMenu(elemento) {
-        const boton = elemento.getBoundingClientRect();
-
-        $("#popUpSearch")
-            .removeClass("hidden")
-            .css({
-                display: "block",
-                position: "fixed",
-                top: boton.top + "px",
-                left: (boton.left + boton.width / 2) + "px",
-                right: "auto",
-                bottom: "auto",
-                transform: "translate(-50%, -100%) translateY(-30px)",
-                visibility: "visible"
-            });
-
-        $("#paginaInput").trigger("focus");
-    }
-
-    function closePopUpSearch(){
-        $("#popUpSearch").addClass('hidden').css('display', 'none');
-    }
-
-    function showModes(modo){
-        $(modo).removeClass('hidden').css('display', 'block');
-    }
-
-    function hideModes(modo){
-        $(modo).addClass('hidden').css('display', 'none');
-    }
     
-    function setItemFiltro(data){
-        const calculos = JSON.parse(getItemCalculo()) ?? {};
-        for (const key of Object.keys(data)){
-            filtro = data[key];
-            if(filtro.filtrar) {
-                if (calculos[key]) continue;
-                calculos[key] = filtro;
-            } else if (calculos[key]) delete calculos[key];
-            
+    <script>
+        // Start of JS
+        const app = "{{ opts.app_label }}";
+        const model = "{{ opts.model_name }}";
+        let pagina = 1;
+        let lastUrl;
+        // Init at start of page
+        $(document).ready( () => {
+            // TODO: Set logic for refreshment of data
+            if (!getItemFiltro()){
+                fetchData();
+            }
+        });
+        // Function definition
+        function openFilterMenu(){
+            const popup = $("#filtrarPopupOverlay");
+            popup.removeClass('hidden').css('display', 'flex');
+            renderizarCheckboxes(popup, getItemFiltro(), obtenerModoTipo);
+        }
+
+        function openCalcMenu(){
+            const popup = $("#calcularPopupOverlay");
+            popup.removeClass('hidden').css('display', 'flex');
+            renderizarCheckboxes(popup, getItemCalculo(), obtenerCalculoTipo);
+        }
+
+        function openPageMenu(elemento) {
+            const boton = elemento.getBoundingClientRect();
+
+            $("#popUpSearch")
+                .removeClass("hidden")
+                .css({
+                    display: "block",
+                    position: "fixed",
+                    top: boton.top + "px",
+                    left: (boton.left + boton.width / 2) + "px",
+                    right: "auto",
+                    bottom: "auto",
+                    transform: "translate(-50%, -100%) translateY(-30px)",
+                    visibility: "visible"
+                });
+
+            $("#paginaInput").trigger("focus");
+        }
+
+        function closePopUpSearch(){
+            $("#popUpSearch").addClass('hidden').css('display', 'none');
+        }
+
+        function showModes(modo){
+            $(modo).removeClass('hidden').css('display', 'block');
+        }
+
+        function hideModes(modo){
+            $(modo).addClass('hidden').css('display', 'none');
         }
         
-        setItemCalculo(calculos);
-        localStorage.setItem(`filtros_${model}`, JSON.stringify(data));
-    }
-
-    function getItemFiltro(){
-        return localStorage.getItem(`filtros_${model}`);
-    }
-
-    function setItemCalculo(data){
-        localStorage.setItem(`calcular_${model}`, JSON.stringify(data));
-    }
-
-    function getItemCalculo(){
-        return localStorage.getItem(`calcular_${model}`);
-    }
-
-    function fetchData(){
-        fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
-        .then(response => response.json())
-        .then(data => {
-            localStorage.setItem(`display_${model}`, JSON.stringify(data.display));
-            setItemFiltro(data.filtros);
-        }).catch(error => {
-            console.error("Hubo un problema al conseguir los atributos: ", error);
-        });
-    }
-
-    function renderizarCheckboxes(filtrosGuardados, funcionObtenerTipo) {
-        if (!filtrosGuardados) return; 
-
-        const mostrarInput = (filtrosGuardados === getItemFiltro());
-        const filtros = JSON.parse(filtrosGuardados);
-        const $container =$('#checkboxContainer');
-        $container.empty();
-
-        $.each(filtros, function(nombreCampo, configuracion) {
-            const nombreLimpio = nombreCampo.replace(/_/g, ' ').replace(/ny/, "ñ");
-            let tipo = configuracion.tipo;
-            let modos = funcionObtenerTipo(tipo);
-
-            const checkboxHTML = `
-            <div class="columna">
-                <div class="fila">
-                    <input type="checkbox" 
-                        id="check_${nombreCampo}" 
-                        data-campo="${nombreCampo}"
-                        class="mr-2 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        ${configuracion.filtrar ? 'checked' : ''}>
-                    <label for="check_${nombreCampo}" class="text-sm font-medium text-gray-700 capitalize">
-                        ${nombreLimpio}
-                    </label>
-                    <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
-                        <option disabled selected hidden> Seleccione una opcion </option>
-                    </select>
-                    <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select ${mostrarInput ? '' : 'hidden'}">
-                    
-                </div>
-            </div>
-            `; 
-            $container.append(checkboxHTML);
-            if (modos.length <= 0){
-                hideModes(`#modo_${nombreCampo}`);
-                hideModes(`#valor_${nombreCampo}`);
-                return;
+        function setItemFiltro(data){
+            const calculos = JSON.parse(getItemCalculo()) ?? {};
+            for (const key of Object.keys(data)){
+                filtro = data[key];
+                if(filtro.filtrar) {
+                    if (calculos[key]) continue;
+                    calculos[key] = filtro;
+                } else if (calculos[key]) delete calculos[key];
+                
             }
-            modos.forEach(modo => {
-                $(`#modo_${nombreCampo}`).append($('<option>').val(modo).text(modo));  
+            
+            setItemCalculo(calculos);
+            localStorage.setItem(`filtros_${model}`, JSON.stringify(data));
+        }
+
+        function getItemFiltro(){
+            return localStorage.getItem(`filtros_${model}`);
+        }
+
+        function setItemCalculo(data){
+            localStorage.setItem(`calcular_${model}`, JSON.stringify(data));
+        }
+
+        function getItemCalculo(){
+            return localStorage.getItem(`calcular_${model}`);
+        }
+
+        function fetchData(){
+            fetch('{% url "converter:auto_parametro" opts.app_label opts.model_name %}')
+            .then(response => response.json())
+            .then(data => {
+                localStorage.setItem(`display_${model}`, JSON.stringify(data.display));
+                setItemFiltro(data.filtros);
+            }).catch(error => {
+                console.error("Hubo un problema al conseguir los atributos: ", error);
             });
-            if (modos.includes(configuracion.modo)) {
-                $(`#modo_${nombreCampo}`).val(configuracion.modo);
-            }
-            $(`#valor_${nombreCampo}`).val(configuracion.valor);
-            configuracion.filtrar ? showModes(`#modo_${nombreCampo}`) : hideModes(`#modo_${nombreCampo}`);
-            configuracion.filtrar ? showModes(`#valor_${nombreCampo}`) : hideModes(`#valor_${nombreCampo}`);
-        })
-    };
-
-
-    function obtenerModoTipo(tipo) {
-        switch (tipo) {
-            case "IntegerField":
-            case "BigIntegerField":
-            case "SmallIntegerField":
-            case "PositiveIntegerField":
-            case "PositiveSmallIntegerField":
-            case "PositiveBigIntegerField":
-            case "FloatField":
-            case "DecimalField":
-            case "DateField":
-            case "DateTimeField":
-                return ["Todo", ">", "<", "=", "!=", ">=", "<=", "in range"];
-
-            case "BooleanField":
-                return ["Todo", "=", "!="];
-
-            case "CharField":
-            case "TextField":
-                return ["Todo", "contains", "=", "!="];
-
-            default:
-                return [];
         }
-    }
 
-    function obtenerCalculoTipo(tipo){
-        switch (tipo) {
-            case "IntegerField":
-            case "BigIntegerField":
-            case "SmallIntegerField":
-            case "PositiveIntegerField":
-            case "PositiveSmallIntegerField":
-            case "PositiveBigIntegerField":
-            case "FloatField":
-            case "DecimalField":
-                return ["Sumatorio", "Media", "Moda", "Mediana", "Percentil", "Agrupar"];
+        function renderizarCheckboxes(popup, filtrosGuardados, funcionObtenerTipo) {
+            if (!filtrosGuardados) return; 
 
-            case "DateField":
-            case "DateTimeField":
-                return ["Agrupar"];
+            const mostrarInput = (filtrosGuardados === getItemFiltro());
+            const filtros = JSON.parse(filtrosGuardados);
+            const $container = popup.find("div[id$=CheckboxContainer]");
+            $container.empty();
 
-            case "BooleanField":
-            case "CharField":
-            case "TextField":
-                return ["Moda", "Agrupar"];
+            $.each(filtros, function(nombreCampo, configuracion) {
+                const nombreLimpio = nombreCampo.replace(/_/g, ' ').replace(/ny/, "ñ");
+                let tipo = configuracion.tipo;
+                let modos = funcionObtenerTipo(tipo);
 
-            default:
-                return ["Agrupar"];
-        }
-    }
-
-    function guardarModoValor(funcionGuardar, filtrosGuardados, nombreCampo) {
-        if (!filtrosGuardados) return;
-
-        const filtros = JSON.parse(filtrosGuardados);
-        if (!filtros[nombreCampo]) return;
-
-        const tipoFiltro = $(`#modo_${nombreCampo}`).val();
-        const valor = $(`#valor_${nombreCampo}`).val();
-
-        filtros[nombreCampo].modo = tipoFiltro;
-        filtros[nombreCampo].valor = valor;
-
-        funcionGuardar(filtros);
-    }
-
-    function filtrarDatos(url){
-        const filtrosGuardados = getItemFiltro();
-        if (!filtrosGuardados) return;
-
-        const query = getItemCalculo();
-
-        const payload = {
-            datos: JSON.parse(filtrosGuardados),
-            query: JSON.parse(query),
-            pagina: pagina,
-            limite: 100,
-        }
-        lastUrl = url;
-        $.ajax({
-                //url : '{% url "converter:API_filtros" opts.app_label opts.model_name %}',
-                url: url,
-                data : JSON.stringify(payload),
-                contentType: "application/json",
-                method : 'post',
-                headers: {"X-CSRFToken": $("[name=csrfmiddlewaretoken]").val()},
-                dataType : 'json',
-                success : function(response){
-                        const datos = response.datos;
-                        const paginacion = response.paginacion;
-                        $("li > a.hidden").removeClass("hidden");
-                        console.log(datos, paginacion);
-                        alert("+99999 social score");
-                        cargarCabeceraTabla(datos);
-                        cargarDatosTabla(datos);
-                        actualizarPaginador(paginacion);
-                },
-                error: function(error){
-                        //codigo error
-                        alert("Ding ding ding! Dummy detected!!111!!!!!!!1!!!!!111!1");
-                }
-        });
-    }
-
-    function actualizarPaginador(meta) {
-        const actual = meta.actual;
-        const totalPaginas = meta.total_paginas;
-        
-        // 1. Algoritmo para calcular qué números de página mostrar
-        let paginas = new Set();
-        paginas.add(1); // Siempre mostramos la primera
-        paginas.add(totalPaginas); // Siempre mostramos la última
-        
-        // Mostramos 2 páginas por debajo y 2 por encima de la actual
-        for (let i = Math.max(1, actual - 2); i <= Math.min(totalPaginas, actual + 2); i++) {
-            paginas.add(i);
-        }
-        
-        // Convertimos a array y ordenamos numéricamente
-        const paginasArray = Array.from(paginas).sort((a, b) => a - b);
-        
-        // 2. Construimos el HTML del paginador
-        let paginatorHtml = `<div class="flex flex-row grow items-center lg:h-[64px] container mx-auto">`;
-        
-        let previo = 0;
-        paginasArray.forEach(p => {
-            // Si hay un salto mayor a 1 entre el número anterior y el actual, ponemos "..."
-            if (previo > 0 && p - previo > 1) {
-                paginatorHtml += `<span onclick="openPageMenu(this); return false;" class="px-1" style="cursor:pointer;">...</span>`;
-            }
-            
-            if (p === actual) {
-                // Página actual (resaltada, sin enlace)
-                paginatorHtml += `<span class="px-2 py-1 text-primary-600 dark:text-primary-500 font-bold bg-base-100 dark:bg-base-800 rounded">${p}</span>`;
-            } else {
-                // Páginas clicables
-                paginatorHtml += `<a href="#" onclick="cambiarPagina(${p}); return false;" class="px-2 py-1 hover:bg-base-200 dark:hover:bg-base-700 hover:text-gray-900 dark:hover:text-gray-100 rounded transition-colors">${p}</a>`;
-            }
-            previo = p;
-        });
-        
-        // 3. Añadimos el recuento total al final, al estilo clásico de Django
-        paginatorHtml += `<span class="ml-2 font-normal text-gray-400 dark:text-gray-500">- ${meta.total_registros} registros</span>`;
-        paginatorHtml += `</div>`;
-
-        // 4. Inyectamos en el contenedor (asegúrate de que el selector sea el correcto para tu footer)
-        $('.grow.container').html(paginatorHtml);
-    }
-
-    function cambiarPagina(nuevaPagina) {
-        pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
-        filtrarDatos(lastUrl);       // Vuelve a pedir los datos por AJAX
-    }
-
-    function cargarCabeceraTabla(datos){
-        const claves = Object.keys(datos);
-        let htmlThead = [];
-        claves.forEach(clave => {
-            let htmlBlock = `<th class="align-middle font-semibold py-2 text-left text-font-important-light dark:text-font-important-dark whitespace-nowrap sortable hidden column-${clave} px-3 lg:table-cell" scope="col">
-                <div class="flex items-center">
-                    <div class="text">
-                        <a href="#"">${clave.replace(/_/g, " ").replace(/ny/, "ñ").replace(/^./, clave[0].toUpperCase())}</a>
+                const checkboxHTML = `
+                <div class="columna">
+                    <div class="fila">
+                        <input type="checkbox" 
+                            id="check_${nombreCampo}" 
+                            data-campo="${nombreCampo}"
+                            class="mr-2 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            ${configuracion.filtrar ? 'checked' : ''}>
+                        <label for="check_${nombreCampo}" class="text-sm font-medium text-gray-700 capitalize">
+                            ${nombreLimpio}
+                        </label>
+                        <select name= "modo" data-campo="${nombreCampo}" id="modo_${nombreCampo}" class="filtro-select" >
+                            <option disabled selected hidden> Seleccione una opcion </option>
+                        </select>
+                        <input type="text" name="valor" data-campo="${nombreCampo}" id="valor_${nombreCampo}" placeholder="Introduzca un valor" class="filtro-select ${mostrarInput ? '' : 'hidden'}">
+                        
                     </div>
                 </div>
-            </th>`;
-            htmlThead.push(htmlBlock);
-        });
-        $("thead > tr > th:not(.action-checkbox-column)").remove();
-        $("thead > tr").append(htmlThead.join(""))
-    }
+                `; 
+                $container.append(checkboxHTML);
+                const select = popup.find(`#modo_${nombreCampo}`);
+                const input = popup.find(`#valor_${nombreCampo}`);
+                if (modos.length <= 0){
+                    hideModes(select);
+                    hideModes(input);
+                    return;
+                }
+                modos.forEach(modo => {
+                    select.append($('<option>').val(modo).text(modo));  
+                });
+                if (modos.includes(configuracion.modo)) {
+                    select.val(configuracion.modo);
+                }
+                input.val(configuracion.valor);
+                configuracion.filtrar ? showModes(select) : hideModes(select);
+                configuracion.filtrar ? showModes(input) : hideModes(input);
+            })
+        };
 
-    function cargarDatosTabla(datos) {
-        const columnas = Object.keys(datos);
-        if (columnas.length === 0) return;
-        
-        const numFilas = datos[columnas[0]].length;
-        const limite = Math.min(numFilas, 100);
-        
-        let htmlTbodies = [];
 
-        for (let i = 0; i < limite; i++) {
-            // Unfold alterna colores de fondo para las filas pares/impares
-            const bgClass = (i % 2 !== 0) ? 'bg-base-50 dark:bg-white/[.02]' : '';
+        function obtenerModoTipo(tipo) {
+            switch (tipo) {
+                case "IntegerField":
+                case "BigIntegerField":
+                case "SmallIntegerField":
+                case "PositiveIntegerField":
+                case "PositiveSmallIntegerField":
+                case "PositiveBigIntegerField":
+                case "FloatField":
+                case "DecimalField":
+                case "DateField":
+                case "DateTimeField":
+                    return ["Todo", ">", "<", "=", "!=", ">=", "<=", "in range"];
 
-            // Empezamos creando el TBODY en vez de un TR
-            let tbodyHtml = `<tbody class="block relative lg:table-row-group ${bgClass}" x-data="{rowOpen: false}">`;
-            tbodyHtml += `<tr class="data-row block border border-base-200 mb-3 relative rounded-default lg:table-row lg:border-none lg:mb-0 lg:rounded-none dark:border-base-800">`;
+                case "BooleanField":
+                    return ["Todo", "=", "!="];
 
-            // 1. Columna del checkbox con las clases nativas de Unfold
-            tbodyHtml += `<td class="action-checkbox align-middle flex items-center px-3 py-2 text-left before:block before:capitalize before:font-semibold before:mr-auto before:text-font-important-light lg:before:hidden lg:border-t lg:border-base-200 lg:table-cell dark:lg:border-base-800 dark:before:text-font-important-dark"><input type="checkbox" class="action-select"></td>`;
+                case "CharField":
+                case "TextField":
+                    return ["Todo", "contains", "=", "!="];
 
-            // 2. Insertar cada celda de datos
-            columnas.forEach(columna => {
-                const valor = datos[columna][i] !== undefined ? datos[columna][i] : '';
-                // Usamos las clases enormes de Unfold para mantener el diseño responsive intacto
-                tbodyHtml += `<td class="align-middle flex border-t border-base-200 font-normal gap-4 items-center min-w-0 overflow-hidden px-3 py-1.5 h-[45px] text-left before:flex before:capitalize before:content-[attr(data-label)] before:items-center before:font-semibold before:text-font-important-light before:mr-auto first:border-t-0 lg:before:hidden lg:first:border-t lg:table-cell dark:border-base-800 dark:before:text-font-important-dark" data-label="${columna.replace(/_/g, ' ')}">${valor}</td>`;
+                default:
+                    return [];
+            }
+        }
+
+        function obtenerCalculoTipo(tipo){
+            switch (tipo) {
+                case "IntegerField":
+                case "BigIntegerField":
+                case "SmallIntegerField":
+                case "PositiveIntegerField":
+                case "PositiveSmallIntegerField":
+                case "PositiveBigIntegerField":
+                case "FloatField":
+                case "DecimalField":
+                    return ["Sumatorio", "Media", "Moda", "Mediana", "Percentil", "Agrupar"];
+
+                case "DateField":
+                case "DateTimeField":
+                    return ["Agrupar"];
+
+                case "BooleanField":
+                case "CharField":
+                case "TextField":
+                    return ["Moda", "Agrupar"];
+
+                default:
+                    return ["Agrupar"];
+            }
+        }
+
+        function guardarModoValor(funcionGuardar, filtrosGuardados, nombreCampo) {
+            if (!filtrosGuardados) return;
+
+            const filtros = JSON.parse(filtrosGuardados);
+            if (!filtros[nombreCampo]) return;
+
+            const popup = $("#" + ((filtrosGuardados === getItemFiltro()) ? "filtrar" : "calcular") + "PopupOverlay")
+
+            const tipoFiltro = popup.find(`#modo_${nombreCampo}`).val();
+            const valor = popup.find(`#valor_${nombreCampo}`).val();
+
+            filtros[nombreCampo].modo = tipoFiltro;
+            filtros[nombreCampo].valor = valor;
+
+            funcionGuardar(filtros);
+        }
+
+        function filtrarDatos(url){
+            const filtrosGuardados = getItemFiltro();
+            if (!filtrosGuardados) return;
+
+            const query = getItemCalculo();
+
+            const payload = {
+                datos: JSON.parse(filtrosGuardados),
+                query: JSON.parse(query),
+                pagina: pagina,
+                limite: 100,
+            }
+            lastUrl = url;
+            $.ajax({
+                    url: url,
+                    data : JSON.stringify(payload),
+                    contentType: "application/json",
+                    method : 'post',
+                    headers: {"X-CSRFToken": $("[name=csrfmiddlewaretoken]").val()},
+                    dataType : 'json',
+                    success : function(response){
+                            const datos = response.datos;
+                            const paginacion = response.paginacion;
+                            $("li > a.hidden").removeClass("hidden");
+                            console.log(datos, paginacion);
+                            alert("+99999 social score");
+                            cargarCabeceraTabla(datos);
+                            cargarDatosTabla(datos);
+                            actualizarPaginador(paginacion);
+                    },
+                    error: function(error){
+                            //codigo error
+                            alert("Ding ding ding! Dummy detected!!111!!!!!!!1!!!!!111!1");
+                    }
+            });
+        }
+
+        function actualizarPaginador(meta) {
+            const actual = meta.actual;
+            const totalPaginas = meta.total_paginas;
+            
+            // 1. Algoritmo para calcular qué números de página mostrar
+            let paginas = new Set();
+            paginas.add(1); // Siempre mostramos la primera
+            paginas.add(totalPaginas); // Siempre mostramos la última
+            
+            // Mostramos 2 páginas por debajo y 2 por encima de la actual
+            for (let i = Math.max(1, actual - 2); i <= Math.min(totalPaginas, actual + 2); i++) {
+                paginas.add(i);
+            }
+            
+            // Convertimos a array y ordenamos numéricamente
+            const paginasArray = Array.from(paginas).sort((a, b) => a - b);
+            
+            // 2. Construimos el HTML del paginador
+            let paginatorHtml = `<div class="flex flex-row grow items-center lg:h-[64px] container mx-auto">`;
+            
+            let previo = 0;
+            paginasArray.forEach(p => {
+                // Si hay un salto mayor a 1 entre el número anterior y el actual, ponemos "..."
+                if (previo > 0 && p - previo > 1) {
+                    paginatorHtml += `<span onclick="openPageMenu(this); return false;" class="px-1" style="cursor:pointer;">...</span>`;
+                }
+                
+                if (p === actual) {
+                    // Página actual (resaltada, sin enlace)
+                    paginatorHtml += `<span class="px-2 py-1 text-primary-600 dark:text-primary-500 font-bold bg-base-100 dark:bg-base-800 rounded">${p}</span>`;
+                } else {
+                    // Páginas clicables
+                    paginatorHtml += `<a href="#" onclick="cambiarPagina(${p}); return false;" class="px-2 py-1 hover:bg-base-200 dark:hover:bg-base-700 hover:text-gray-900 dark:hover:text-gray-100 rounded transition-colors">${p}</a>`;
+                }
+                previo = p;
+            });
+            
+            // 3. Añadimos el recuento total al final, al estilo clásico de Django
+            paginatorHtml += `<span class="ml-2 font-normal text-gray-400 dark:text-gray-500">- ${meta.total_registros} registros</span>`;
+            paginatorHtml += `</div>`;
+
+            // 4. Inyectamos en el contenedor (asegúrate de que el selector sea el correcto para tu footer)
+            $('.grow.container').html(paginatorHtml);
+        }
+
+        function cambiarPagina(nuevaPagina) {
+            pagina = nuevaPagina; // Actualiza la variable global que lee filtrarDatos()
+            filtrarDatos(lastUrl);       // Vuelve a pedir los datos por AJAX
+        }
+
+        function cargarCabeceraTabla(datos){
+            const claves = Object.keys(datos);
+            let htmlThead = [];
+            claves.forEach(clave => {
+                let htmlBlock = `<th class="align-middle font-semibold py-2 text-left text-font-important-light dark:text-font-important-dark whitespace-nowrap sortable hidden column-${clave} px-3 lg:table-cell" scope="col">
+                    <div class="flex items-center">
+                        <div class="text">
+                            <a href="#"">${clave.replace(/_/g, " ").replace(/ny/, "ñ").replace(/^./, clave[0].toUpperCase())}</a>
+                        </div>
+                    </div>
+                </th>`;
+                htmlThead.push(htmlBlock);
+            });
+            $("thead > tr > th:not(.action-checkbox-column)").remove();
+            $("thead > tr").append(htmlThead.join(""))
+        }
+
+        function cargarDatosTabla(datos) {
+            const columnas = Object.keys(datos);
+            if (columnas.length === 0) return;
+            
+            const numFilas = datos[columnas[0]].length;
+            const limite = Math.min(numFilas, 100);
+            
+            let htmlTbodies = [];
+
+            for (let i = 0; i < limite; i++) {
+                // Unfold alterna colores de fondo para las filas pares/impares
+                const bgClass = (i % 2 !== 0) ? 'bg-base-50 dark:bg-white/[.02]' : '';
+
+                // Empezamos creando el TBODY en vez de un TR
+                let tbodyHtml = `<tbody class="block relative lg:table-row-group ${bgClass}" x-data="{rowOpen: false}">`;
+                tbodyHtml += `<tr class="data-row block border border-base-200 mb-3 relative rounded-default lg:table-row lg:border-none lg:mb-0 lg:rounded-none dark:border-base-800">`;
+
+                // 1. Columna del checkbox con las clases nativas de Unfold
+                tbodyHtml += `<td class="action-checkbox align-middle flex items-center px-3 py-2 text-left before:block before:capitalize before:font-semibold before:mr-auto before:text-font-important-light lg:before:hidden lg:border-t lg:border-base-200 lg:table-cell dark:lg:border-base-800 dark:before:text-font-important-dark"><input type="checkbox" class="action-select"></td>`;
+
+                // 2. Insertar cada celda de datos
+                columnas.forEach(columna => {
+                    const valor = datos[columna][i] !== undefined ? datos[columna][i] : '';
+                    // Usamos las clases enormes de Unfold para mantener el diseño responsive intacto
+                    tbodyHtml += `<td class="align-middle flex border-t border-base-200 font-normal gap-4 items-center min-w-0 overflow-hidden px-3 py-1.5 h-[45px] text-left before:flex before:capitalize before:content-[attr(data-label)] before:items-center before:font-semibold before:text-font-important-light before:mr-auto first:border-t-0 lg:before:hidden lg:first:border-t lg:table-cell dark:border-base-800 dark:before:text-font-important-dark" data-label="${columna.replace(/_/g, ' ')}">${valor}</td>`;
+                });
+
+                tbodyHtml += `</tr></tbody>`;
+                htmlTbodies.push(tbodyHtml);
+            }
+
+            // EL PASO CRÍTICO:
+            // 1. Matamos TODOS los tbodies antiguos
+            $('#result_list tbody').remove();
+            
+            // 2. Inyectamos los nuevos tbodies directamente a la tabla madre
+            $('#result_list').append(htmlTbodies.join(''));
+            
+            closeMenu();
+        }
+
+        function formularioValido(estado){
+            $('div.columna > p.warning').remove()
+            let esValido = true;
+            $('div.columna > div.fila input[type="checkbox"]:checked').each(function(){
+                // Nos saltamos las comprobaciones para Id e Identificador
+                if (["id", "identificador"].includes($(this).siblings("label").text().trim().toLowerCase())) return true;
+                
+                // Comprobamos que el select sea válido
+                if ($(this).siblings("select").val() === null){
+                    $(this).closest("div.columna").append(`
+                        <p class="warning">Debe seleccionar un método para ${estado} o deseleccionar este atributo</p>
+                    `);
+                    esValido = false;
+                } else 
+                // Comprobamos que haya un valor dependiendo de si "estado" es filtrar con un modo que necesite un valor
+                if((estado === "filtrar" && $(this).siblings("select").val() !== "Todo" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))
+                || (estado === "calcular" && $(this).siblings("select").val() === "Percentil" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))){
+                    $(this).closest("div.columna").append(`
+                        <p class="warning">Debe introducir un valor en la casilla</p>
+                    `);
+                    esValido = false;
+                }
+            });
+            return esValido;
+
+        }
+
+        function peticionFiltrarDatos(){
+            const filtrosGuardados = getItemFiltro();
+            if (!filtrosGuardados) return;
+            const filtros = JSON.parse(filtrosGuardados);
+
+            $("div[id$='CheckboxContainer'] input[type='checkbox']").each(function() {
+                const nombreCampo = $(this).data('campo');
+                const estaMarcado = $(this).is(':checked');
+
+                if (filtros[nombreCampo]) {
+                    filtros[nombreCampo].filtrar = estaMarcado;
+                }
+            });
+            setItemFiltro(filtros);
+
+            $("div[id$='CheckboxContainer'] select, div[id$='CheckboxContainer'] input").each(function () {
+                guardarModoValor(setItemFiltro, getItemFiltro(), $(this).data("campo"));
             });
 
-            tbodyHtml += `</tr></tbody>`;
-            htmlTbodies.push(tbodyHtml);
+            const filtrosCalculo = JSON.parse(JSON.stringify(filtros));
+            $.each(filtrosCalculo, (index, elemento) => {
+                if (elemento.filtrar === false){
+                    delete filtrosCalculo[index];
+                }
+            });
+            //setItemCalculo(filtrosCalculo);
+            pagina = 1;
+            filtrarDatos('{% url "converter:API_filtros" opts.app_label opts.model_name %}');
         }
 
-        // EL PASO CRÍTICO:
-        // 1. Matamos TODOS los tbodies antiguos
-        $('#result_list tbody').remove();
-        
-        // 2. Inyectamos los nuevos tbodies directamente a la tabla madre
-        $('#result_list').append(htmlTbodies.join(''));
-        
-        closeFilterMenu();
-    }
+        function peticionCalcularDatos(){
 
-    function formularioValido(estado){
-        $('div.columna > p.warning').remove()
-        let esValido = true;
-        $('div.columna > div.fila input[type="checkbox"]:checked').each(function(){
-            // Nos saltamos las comprobaciones para Id e Identificador
-            if (["id", "identificador"].includes($(this).siblings("label").text().trim().toLowerCase())) return true;
-            
-            // Comprobamos que el select sea válido
-            if ($(this).siblings("select").val() === null){
-                $(this).closest("div.columna").append(`
-                    <p class="warning">Debe seleccionar un método para ${estado} o deseleccionar este atributo</p>
-                `);
-                esValido = false;
-            } else 
-            // Comprobamos que haya un valor dependiendo de si "estado" es filtrar con un modo que necesite un valor
-            if((estado === "filtrar" && $(this).siblings("select").val() !== "Todo" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))
-            || (estado === "calcular" && $(this).siblings("select").val() === "Percentil" && ["", null].includes($(this).siblings('input[type="text"]').val().trim()))){
-                $(this).closest("div.columna").append(`
-                    <p class="warning">Debe introducir un valor en la casilla</p>
-                `);
-                esValido = false;
+            $("#calcularCheckboxContainer select, #calcularCheckboxContainer input").each(function () {
+                guardarModoValor(setItemCalculo, getItemCalculo(), $(this).data("campo"));
+            });
+            pagina = 1;
+            filtrarDatos('{% url "converter:API_calculos" opts.app_label opts.model_name %}');
+        }
+        // Event Listeners
+        $(document).on('mousedown', function(event) {
+            const $modal_search = $('#popUpSearch');
+            if (!$modal_search.hasClass('hidden') && $(event.target).is("#popUpSearch")) {
+                closePopUpSearch();
             }
         });
-        return esValido;
 
-    }
-
-    function peticionFiltrarDatos(){
-        const filtrosGuardados = getItemFiltro();
-        if (!filtrosGuardados) return;
-        const filtros = JSON.parse(filtrosGuardados);
-
-        $('#checkboxContainer input[type="checkbox"]').each(function() {
+        $('div[id$="CheckboxContainer"]').on('change', 'input[type="checkbox"]', function() {
             const nombreCampo = $(this).data('campo');
+            if (["id", "identificador"].includes(nombreCampo.toLowerCase())) return;
             const estaMarcado = $(this).is(':checked');
-
-            if (filtros[nombreCampo]) {
-                filtros[nombreCampo].filtrar = estaMarcado;
-            }
-        });
-        setItemFiltro(filtros);
-
-        $("#checkboxContainer select, #checkboxContainer input").each(function () {
-            guardarModoValor(setItemFiltro, getItemFiltro(), $(this).data("campo"));
+            const select = $(this).siblings("select");
+            const valor = $(this).siblings('input[type="text"]');
+            estaMarcado ? showModes(select) : hideModes(select);
+            estaMarcado ? showModes(valor) : hideModes(valor);
         });
 
-        const filtrosCalculo = JSON.parse(JSON.stringify(filtros));
-        $.each(filtrosCalculo, (index, elemento) => {
-            if (elemento.filtrar === false){
-                delete filtrosCalculo[index];
-            }
+        $("input[id$='SeleccionarCheckbox']").on("change", function () {
+            const seleccionar = this.checked;
+
+            $("div[id$='CheckboxContainer'] input[type='checkbox']")
+                .prop("checked", seleccionar)
+                .trigger("change");
+
+            $('label[for$="SeleccionarCheckbox"]').text(
+                seleccionar ? "Deseleccionar todo" : "Seleccionar todo"
+            );
         });
-        //setItemCalculo(filtrosCalculo);
-        pagina = 1;
-        filtrarDatos('{% url "converter:API_filtros" opts.app_label opts.model_name %}');
-    }
-
-    function peticionCalcularDatos(){
-
-        $("#checkboxContainer select, #checkboxContainer input").each(function () {
-            guardarModoValor(setItemCalculo, getItemCalculo(), $(this).data("campo"));
-        });
-        pagina = 1;
-        filtrarDatos('{% url "converter:API_calculos" opts.app_label opts.model_name %}');
-    }
-    // Event Listeners
-    $(document).on('mousedown', function(event) {
-        const $modal = $('#popupOverlay');
-        if (!$modal.hasClass('hidden') && $(event.target).is("#popupOverlay")) {
-            closeFilterMenu();
-        }
-        const $modal_search = $('#popUpSearch');
-        if (!$modal_search.hasClass('hidden') && $(event.target).is("#popUpSearch")) {
-            closePopUpSearch();
-        }
-    });
-
-    $('#checkboxContainer').on('change', 'input[type="checkbox"]', function() {
-        const nombreCampo = $(this).data('campo');
-        if (["id", "identificador"].includes(nombreCampo.toLowerCase())) return;
-        const estaMarcado = $(this).is(':checked');
-        const select = $(this).siblings("select");
-        const valor = $(this).siblings('input[type="text"]');
-        estaMarcado ? showModes(select) : hideModes(select);
-        estaMarcado ? showModes(valor) : hideModes(valor);
-    });
-
-    $("#seleccionarCheckbox").on("change", function () {
-        const seleccionar = this.checked;
-
-        $("#checkboxContainer input[type='checkbox']")
-            .prop("checked", seleccionar)
-            .trigger("change");
-
-        $('label[for="seleccionarCheckbox"]').text(
-            seleccionar ? "Deseleccionar todo" : "Seleccionar todo"
-        );
-    });
-    
-    $('#checkboxContainer').on('change', 'select', function() {
-        const estado = $("#filterButton").val().toLowerCase();
-        if (estado === "filtrar"){
-            ([null, "Todo"].includes($(this).val())) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
-        }else if (estado === "calcular"){
-            ($(this).val() !== "Percentil" ) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
-        }
-    });
-
-    $('#checkboxContainer').on('change', 'input, select', function() {
-        $('div.columna > p.warning').remove()
-    });
-    
-    $("#filtrarForm").off("submit").on("submit", (e) => {
-        e.preventDefault();
-        // Guardamos checked, modo/filtro y valor
-        const estado = $("#filterButton").val().toLowerCase();
-        $("div.columna > div.fila .warning").remove();
         
-        if (!formularioValido(estado)) return;
+        $('div[id$="CheckboxContainer"]').on('change', 'select', function() {
+            const estado = $("#filtrarButton").val().toLowerCase();
+            if (estado === "filtrar"){
+                ([null, "Todo"].includes($(this).val())) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+            }else if (estado === "calcular"){
+                ($(this).val() !== "Percentil" ) ? hideModes($(this).siblings('input[type="text"]')) : showModes($(this).siblings('input[type="text"]'));
+            }
+        });
 
-        if (estado === "filtrar") {
+        $('div[id$="CheckboxContainer"]').on('change', 'input, select', function() {
+            $('div.columna > p.warning').remove()
+        });
+
+        $("#filtrarForm").off("submit").on("submit", (e) => {
+            e.preventDefault();
+            $("div.columna > div.fila .warning").remove();
+            if (!formularioValido($("#filtrarButton").val().toLowerCase())) return;
             peticionFiltrarDatos();
-        } else if (estado === "calcular") {
+        });
+
+        $("#calcularForm").off("submit").on("submit", (e) => {
+            e.preventDefault();
+            $("div.columna > div.fila .warning").remove();
+            if (!formularioValido($("#calcularButton").val().toLowerCase())) return;
             peticionCalcularDatos();
-        }
-    });
+        });
 
-    $("#buscadorPagina").off("submit").on("submit", function (e) {
-        e.preventDefault();
+        $("#buscadorPagina").off("submit").on("submit", function (e) {
+            e.preventDefault();
 
-        const input = $("#paginaInput");
-        const texto = input.val().trim();
-        const valor = Number(texto);
+            const input = $("#paginaInput");
+            const texto = input.val().trim();
+            const valor = Number(texto);
 
-        let error = "";
+            let error = "";
 
-        if (texto === "") {
-            error = "Introduce un número de página";
-        } else if (!Number.isSafeInteger(valor)) {
-            error = "Introduce un número entero válido";
-        } else if (valor < 1) {
-            error = "La página debe ser mayor o igual que 1";
-        }
+            if (texto === "") {
+                error = "Introduce un número de página";
+            } else if (!Number.isSafeInteger(valor)) {
+                error = "Introduce un número entero válido";
+            } else if (valor < 1) {
+                error = "La página debe ser mayor o igual que 1";
+            }
 
-        if (error) {
-            input[0].setCustomValidity(error);
-            input[0].reportValidity();
-            return;
-        }
+            if (error) {
+                input[0].setCustomValidity(error);
+                input[0].reportValidity();
+                return;
+            }
 
-        input[0].setCustomValidity("");
-        cambiarPagina(valor);
-        closePopUpSearch();
-    });
+            input[0].setCustomValidity("");
+            cambiarPagina(valor);
+            closePopUpSearch();
+        });
 
-    $("#paginaInput").on("input", function () {
-        this.setCustomValidity("");
-    });
+        $("#paginaInput").on("input", function () {
+            this.setCustomValidity("");
+        });
 
 
-</script>
+    </script>
 {% endblock %}
