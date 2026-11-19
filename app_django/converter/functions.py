@@ -3,8 +3,19 @@ from django.apps import apps
 from django.db import transaction
 from django.http import JsonResponse
 import pandas as pd
+import csv
+import re
+from tempfile import SpooledTemporaryFile
 
-
+COMPONENTES_IDENTIFICADOR = (
+    (("ual_prov",), 2),
+    (("ual_cant",), 2),
+    (("ual_parr",), 2),
+    (("ual_estr",), 2),
+    (("ual_segm",), 5),
+    (("al_ncues", "ual_ncues"), 4),
+)
+CODIGOS_CSV = [columna for nombres, _ in COMPONENTES_IDENTIFICADOR for columna in nombres]
 # FUNCTIONS GO HERE #
 def loggear(tipo, mensaje):
     from .models import Log
@@ -1714,14 +1725,133 @@ def csv_detect_model(type):
         if type == model_type and model.__name__ != "Empleo" and model.__name__ != "GanadoOvino":
             return model
 
-def parsear_csv(file_csv):
-    import pandas as pd
+def reparar_fila_csv(fila, cabecera):
+    """Recover only a missing tab between a scientific identifier and province."""
+    if len(fila) != len(cabecera) - 1 or cabecera[:2] != ["Identificador", "ual_prov"]:
+        return None
+    coincidencia = re.fullmatch(
+        r" *([0-9]+(?:[.,][0-9]+)?[eE][+-]?[0-9]+) +([0-9]{1,2}) *", fila[0]
+    )
+    if not coincidencia:
+        return None
+    from .models import Provincias
+    identificador, provincia = coincidencia.groups()
+    if provincia.zfill(2) not in Provincias.values:
+        return None
+    reparada = [identificador, provincia, *fila[1:]]
     try:
-        data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', '']).fillna(0)
-    except UnicodeDecodeError:
-        data_frame = pd.read_csv(file_csv, sep=';', decimal=',', na_values=[' ', ''], encoding="latin1").fillna(0)
+        # Check every component after shifting the fields, not only the column count.
+        resolver_identificador(dict(zip(cabecera, reparada)))
+    except ValueError:
+        return None
+    return reparada
+
+
+def validar_formato_csv(file_csv, encoding):
+    with open(file_csv, encoding=encoding, newline="") as archivo:
+        cabecera = next((linea for linea in archivo if linea.strip()), "")
+        if not cabecera:
+            raise ValueError("El CSV está vacío.")
+        candidatos = [
+            separador for separador in (";", "\t")
+            if len(next(csv.reader([cabecera], delimiter=separador))) > 1
+        ]
+        if len(candidatos) != 1:
+            raise ValueError("No se puede identificar un separador único entre punto y coma y tabulación.")
+        separador = candidatos[0]
+        archivo.seek(0)
+        lector = csv.reader(archivo, delimiter=separador, strict=True)
+        columnas = None
+        reparaciones = {}
+        errores = []
+        try:
+            for fila in lector:
+                if not fila or (len(fila) == 1 and not fila[0].strip()):
+                    continue
+                if columnas is None:
+                    columnas = len(fila)
+                    nombres_columnas = fila
+                elif len(fila) != columnas:
+                    reparada = reparar_fila_csv(fila, nombres_columnas) if separador == "\t" else None
+                    if reparada is not None:
+                        reparaciones[lector.line_num] = reparada
+                    else:
+                        errores.append(f"línea {lector.line_num}: {len(fila)} campos")
+                        if len(errores) == 10:
+                            break
+        except csv.Error as error:
+            raise ValueError(f"CSV mal formado en la línea {lector.line_num}: {error}") from error
+        if errores:
+            raise ValueError(
+                f"CSV mal separado: se esperaban {columnas} campos por fila; "
+                + "; ".join(errores) + ". Corrige el archivo antes de importarlo."
+            )
+    return separador, reparaciones
+
+
+def parsear_csv(file_csv):
+    columnas_codigo = {"Identificador", *CODIGOS_CSV}
+    for encoding in ("utf-8-sig", "latin1"):
+        try:
+            separador, reparaciones = validar_formato_csv(file_csv, encoding)
+            opciones = {
+                "sep": separador, "decimal": ",", "na_values": [" ", ""],
+                "encoding": encoding, "dtype": {columna: "string" for columna in columnas_codigo},
+            }
+            if reparaciones:
+                # Keep the original untouched; only the parser consumes this corrected copy.
+                with SpooledTemporaryFile(mode="w+", encoding=encoding, newline="", max_size=8 * 1024 * 1024) as corregido:
+                    escritor = csv.writer(corregido, delimiter=separador)
+                    with open(file_csv, encoding=encoding, newline="") as original:
+                        lector = csv.reader(original, delimiter=separador, strict=True)
+                        for fila in lector:
+                            escritor.writerow(reparaciones.get(lector.line_num, fila))
+                    corregido.seek(0)
+                    data_frame = pd.read_csv(corregido, **opciones)
+            else:
+                data_frame = pd.read_csv(file_csv, **opciones)
+            break
+        except UnicodeDecodeError:
+            if encoding == "latin1":
+                raise
+    # Codes must retain their original digits and missing components must stay missing.
+    data_frame = data_frame.fillna({col: 0 for col in data_frame.columns if col not in columnas_codigo})
+    if reparaciones:
+        lineas = ", ".join(str(numero) for numero in list(reparaciones)[:20])
+        loggear("INFO", f"{file_csv.stem} - Reparadas {len(reparaciones)} filas: separador entre Identificador y ual_prov (líneas {lineas}). Original sin modificar.")
     loggear("INFO", f"{file_csv.stem} - Primera columna: {repr(data_frame.columns[0])}")
     return data_frame
+
+def resolver_identificador(linea):
+    original = linea.get("Identificador")
+    codigo = "" if pd.isna(original) else str(original).strip()
+    if codigo and codigo.isascii() and codigo.isdigit():
+        return codigo
+    partes = []
+    for nombres, longitud in COMPONENTES_IDENTIFICADOR:
+        valor = next((linea[nombre] for nombre in nombres
+                    if nombre in linea and not pd.isna(linea[nombre])
+                    and str(linea[nombre]).strip()), None)
+        texto = "" if valor is None else str(valor).strip()
+        if not texto or not texto.isascii() or not texto.isdigit() or len(texto) > longitud:
+            raise ValueError(
+                f"Identificador no válido ({codigo!r}): no se puede reconstruir; "
+                f"{' / '.join(nombres)} debe contener un entero de hasta {longitud} dígitos."
+            )
+        partes.append(texto.zfill(longitud))
+    return "".join(partes)
+
+
+def preparar_identificadores(data_frame):
+    codigos = []
+    for numero, valores in enumerate(data_frame.itertuples(index=False, name=None), start=2):
+        try:
+            codigos.append(resolver_identificador(dict(zip(data_frame.columns, valores))))
+        except ValueError as error:
+            raise ValueError(f"Registro CSV {numero - 1}: {error}") from error
+    data_frame = data_frame.copy()
+    data_frame["Identificador"] = codigos
+    return data_frame.drop(columns=CODIGOS_CSV, errors="ignore")
 
 def crear_mapa_alias(modelo):
     mapa = {}
@@ -1914,6 +2044,7 @@ def get_valor_default(campo):
 
 def cargar_csv(file_csv,modelo,year):
     data_frame = parsear_csv(file_csv)
+    data_frame = preparar_identificadores(data_frame)
     data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
     campos_modelo = obtener_campos_importables(modelo)
     campos_disponibles = campos_modelo.intersection(data_frame.columns)

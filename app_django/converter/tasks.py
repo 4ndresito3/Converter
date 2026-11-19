@@ -32,8 +32,8 @@ def comprobar_claves(file_csv, diccionario):
     }
 
     return [
-        col for col in data_frame.columns[5:]
-        if col not in campos
+        col for col in data_frame.columns
+        if col not in campos and col not in {"Identificador", *CODIGOS_CSV}
     ]
 
 @shared_task(bind=True,max_retries=3, autoretry_for = [IntegrityError,OperationalError], default_retry_delay=3)
