@@ -4,10 +4,10 @@ from django.conf import settings
 from django.http import HttpResponse
 from .tasks import *
 
-from django.db.models import Count
 from django.shortcuts import render
 
-from .models import ArbolDisperso
+from .models import *
+from .functions import paginar_resultados
 from collections import defaultdict
 
 from django.db.models import Avg, Sum, Max, Min
@@ -21,9 +21,12 @@ from pathlib import Path
 import numpy as np  ## For percentile
 import statistics   ## For mode
 import json
-
-from .models import WatchFolder
+import re
 from .campos_modelo import tiene_provincia_identificador
+
+def modelo_desde_clave(clave):
+    """'ArbolDisperso_2' -> 'ArbolDisperso'. Solo quita un sufijo numérico final."""
+    return re.sub(r"_\d+$", "", clave)
 
 def API_cargar_csv(request):
     files_csv = request.FILES.getlist("file")
@@ -53,6 +56,194 @@ def API_mostrar_formulario(request):
         'title': 'Subir Fichero CSV'
     }
     return render(request, 'converter/pruebas_csv.html', context)
+
+class API_multitablas(View):
+    MAX_INSTANCIAS = 20
+
+    operadores = {
+        "sumatorio": Sum,
+        "media": Avg,
+        "agrupar": "",
+        "moda": statistics.mode,
+        "mediana": np.median,
+        "percentil": lambda datos, q: np.percentile(datos, q),
+    }
+
+    def get(self, request, *args, **kwargs):
+        context = {
+            **site.each_context(request),
+            'title': 'Comparar tablas',
+            'modelos': {
+                modelo.__name__: {
+                    "atributos": {
+                        field.name: {
+                            "filtrar": False,
+                            "modo": "",
+                            "tipo": field.__class__.__name__,
+                            "valor": "",
+                        }
+                        for field in get_atributos(modelo.__name__)[0]
+                    },
+                    "filtrar": False,
+                }
+                for modelo in get_all_models()
+            },
+        }
+        return render(request, "converter/comparacion_tablas.html", context)
+
+    def calcular(self, query_set, calculos_normales, calculos_percentil, resultados):
+        for atributo, modo in calculos_normales:
+            datos = list(
+                query_set.exclude(**{f"{atributo}__isnull": True}).values_list(atributo, flat=True)
+            )
+            if not datos:
+                resultados[f"{atributo}_{modo}"] = None
+                continue
+            val = self.operadores[modo](datos)
+            resultados[f"{atributo}_{modo}"] = val.item() if hasattr(val, "item") else val
+
+        for atributo, modo, valor in calculos_percentil:
+            datos = list(
+                query_set.exclude(**{f"{atributo}__isnull": True}).values_list(atributo, flat=True)
+            )
+            if not datos:
+                resultados[f"{atributo}_p{valor}"] = None
+                continue
+            val = self.operadores[modo](datos, valor)
+            resultados[f"{atributo}_p{valor}"] = val.item() if hasattr(val, "item") else val
+
+        return resultados
+
+    def agrupar(self, query_set, atributos_agrupar, calculos_orm, calculos_normales, calculos_percentil):
+        # order_by(*atributos_agrupar) garantiza un GROUP BY limpio y orden estable al paginar
+        qs_base = query_set.values(*atributos_agrupar).order_by(*atributos_agrupar)
+
+        if calculos_orm:
+            resultados_orm = qs_base.annotate(**calculos_orm)
+        else:
+            resultados_orm = qs_base.distinct()
+
+        resultados = list(resultados_orm)
+        loggear("DEBUG", f"Resultados ORM: {resultados_orm}")
+
+        if not calculos_normales and not calculos_percentil:
+            return resultados
+
+        for fila in resultados:
+            filtro_grupo = {attr: fila[attr] for attr in atributos_agrupar}
+            qs_grupo = query_set.filter(**filtro_grupo)
+            self.calcular(qs_grupo, calculos_normales, calculos_percentil, fila)
+
+        return resultados
+
+    def _procesar_calculos_modelo(self, query_set, atributos_calculo, atributos_filtrados):
+        calculos_orm = {}
+        calculos_normales = []
+        calculo_percentil = []
+        atributos_agrupar = []
+
+        # Si el modelo se marcó entero sin filtrar atributos concretos, revisa todos los de cálculo
+        atributos_objetivo = atributos_filtrados or list(atributos_calculo.keys())
+
+        for atributo in atributos_objetivo:
+            filtro = atributos_calculo.get(atributo)
+            if not filtro:
+                continue
+
+            modo = (filtro.get("modo") or "").lower()
+            if modo not in self.operadores:
+                continue
+
+            operacion = self.operadores[modo]
+            if modo in ["sumatorio", "media"]:
+                calculos_orm[f"{atributo}_{modo}"] = operacion(atributo)
+            elif modo in ["moda", "mediana"]:
+                calculos_normales.append((atributo, modo))
+            elif modo == "percentil":
+                valor = filtro.get("valor")
+                if valor not in [None, ""]:
+                    calculo_percentil.append((atributo, modo, int(valor)))
+            elif modo == "agrupar":
+                atributos_agrupar.append(atributo)
+
+        if not (calculos_orm or calculos_normales or calculo_percentil or atributos_agrupar):
+            return None
+
+        if atributos_agrupar:
+            return self.agrupar(
+                query_set, atributos_agrupar, calculos_orm, calculos_normales, calculo_percentil
+            )
+
+        resultados = query_set.aggregate(**calculos_orm) if calculos_orm else {}
+        resultados = self.calcular(query_set, calculos_normales, calculo_percentil, resultados)
+        return [resultados]
+
+    def post(self, request, *args, **kwargs):
+        body_data = json.loads(request.body)
+        filtros = body_data["filtrar"]
+        calculos = body_data.get("calcular") or {}
+        # Página por instancia: {"Pedido": 2, "Pedido_2": 1}; las ausentes usan la 1
+        paginas = body_data.get("paginas")
+        if not isinstance(paginas, dict):
+            paginas = {}
+        limite = int(body_data.get("limite", 100))
+
+        if sum(1 for d in filtros.values() if d.get("filtrar")) > self.MAX_INSTANCIAS:
+            return JsonResponse({"error": "Demasiadas instancias solicitadas"}, status=400)
+
+        # La clave es la instancia ("ArbolDisperso", "ArbolDisperso_2"...);
+        # el modelo real se obtiene quitando el sufijo numérico.
+        filtrados = {}
+        for clave, datos_instancia in filtros.items():
+            if not datos_instancia.get("filtrar"):
+                continue
+
+            campos, modelo_ref = get_atributos(modelo_desde_clave(clave))
+            if modelo_ref == "error":
+                continue
+
+            queryset, atributos_relevantes = filtrar_modelo(modelo_ref, datos_instancia["atributos"])
+            # Guardamos también los campos válidos para validar los cálculos sin repetir la consulta
+            filtrados[clave] = (queryset, atributos_relevantes, {c.name for c in campos})
+
+        # Sin cálculos: tablas filtradas
+        if not calculos:
+            queryset_completa = {
+                clave: qs.values(*atributos) if atributos else qs.values()
+                for clave, (qs, atributos, _) in filtrados.items()
+            }
+            return JsonResponse({
+                "resultados": paginar_resultados(queryset_completa, paginas, limite)
+            })
+
+        # Con cálculos: cada instancia usa SU entrada de "calcular" (misma clave)
+        resultados_calculo = {}
+        for clave, (queryset, _, validos) in filtrados.items():
+            datos_calculo = calculos.get(clave)
+            if not datos_calculo or not datos_calculo.get("filtrar"):
+                continue
+
+            atributos_calculo = {
+                nombre: props
+                for nombre, props in datos_calculo.get("atributos", {}).items()
+                if nombre in validos and props.get("filtrar") and props.get("modo")
+            }
+            if not atributos_calculo:
+                continue
+
+            try:
+                filas = self._procesar_calculos_modelo(
+                    queryset, atributos_calculo, list(atributos_calculo)
+                )
+            except (ValueError, TypeError) as e:
+                return JsonResponse({"error": f"{clave}: {e}"}, status=400)
+
+            if filas:
+                resultados_calculo[clave] = filas
+
+        return JsonResponse({
+            "resultados": paginar_resultados(resultados_calculo, paginas, limite)
+        })
 
 def API_auto_parametro_completo(request, app_label, model_name):
     try:
@@ -92,7 +283,6 @@ def pantalla_graficos(request):
         'title': 'Gráficos'
     }
     return render(request, "converter/visualizador_datos.html",context)
-
 
 @require_GET
 def catalogo_graficos(request):
@@ -436,7 +626,6 @@ def datos_grafico(request):
         "opcion": opcion,
         "aviso": aviso,
     })
-
 
 @require_POST
 def API_aplicar_filtros(request,app_label, model_name):

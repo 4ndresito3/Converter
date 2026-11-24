@@ -32,12 +32,6 @@ class IdentificadorAdmin(ReadOnlyModelAdmin):
             return {}
         return super().get_model_perms(request)
 
-@register(Parametro)
-class ParametroAdmin(admin.ModelAdmin):
-    list_display = [atrib.name for atrib in Parametro._meta.fields] #+ [atrib.name for atrib in FiltroParametro._meta.fields]
-    class Media:
-        js = ("js/modelo_parametro.js",)
-
 @register(ArbolDisperso)
 class ArbolDispersoAdmin(ReadOnlyModelAdmin):
     list_display = [atrib.name for atrib in ArbolDisperso._meta.fields]

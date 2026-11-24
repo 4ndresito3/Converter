@@ -28,6 +28,11 @@ def custom_navigation(request):
                 "title": _("Subir CSV"),
                 "icon": "upload_file",
                 "link": reverse_lazy("converter:subir_csv")
+            },
+            {
+                "title": _("Comparar"),
+                "icon": "compare_arrows",
+                "link": reverse_lazy("converter:API_multitablas")
             }
         ],
     })
@@ -51,11 +56,6 @@ def custom_navigation(request):
                     "title": _("Logs"),
                     "icon": "list_alt",
                     "link": reverse_lazy("admin:converter_log_changelist")
-                },
-                {
-                    "title": _("Parámetros"),
-                    "icon": "settings",
-                    "link": reverse_lazy("admin:converter_parametro_changelist")
                 },
                 {
                     "title": _("Identificadores"),

@@ -2085,30 +2085,13 @@ def cargar_csv(file_csv,modelo,year):
             )
         modelo.objects.bulk_create(modelos_crear, batch_size=tamano_bulk)
 
-def get_all_filtros():
-    from django.db.models import Lookup
-
-    nombres = set()
-    for modelo in apps.get_models():
-        for campo in modelo._meta.get_fields():
-            if not hasattr(campo, "get_lookups"):
-                continue
-
-            for nombre, clase in campo.get_lookups().items():
-                if issubclass(clase, Lookup):
-                    nombres.add(nombre)
-
-    return [(nombre, nombre) for nombre in sorted(nombres)]
-
 def get_all_models():
     from django.apps import apps
     modelos = list(apps.get_app_config('converter').get_models())
     modelos_a_excluir = ['Parametro', 'WatchFolder', 'Log', 'Estrato', 'Segmento', 'Canton', 'Parroquia', 'Identificador']
-    modelos_filtrados = [m for m in modelos if m.__name__ not in modelos_a_excluir]
+    return [m for m in modelos if m.__name__ not in modelos_a_excluir]
 
-    return [(modelo.__name__, modelo.__name__) for modelo in modelos_filtrados]
-
-def get_atributos(modelo,app_label):
+def get_atributos(modelo,app_label="converter"):
     try:
         ModeloRef = apps.get_model(app_label,modelo)
         return ModeloRef._meta.get_fields(),ModeloRef
@@ -2166,6 +2149,8 @@ def filtrar_modelo(modelo, filtros):
             condicion = {"provincia__in": valor}
             query_set = query_set.exclude(**condicion) if modo == "not in" else query_set.filter(**condicion)
             continue
+        if atributo not in campos or modo not in operadores:
+            raise ValueError(f"Atributo '{atributo}' u operador '{modo}' no válido")
 
         if valor in [None, ""] or modo == "Todo":
             continue
@@ -2181,3 +2166,31 @@ def filtrar_modelo(modelo, filtros):
 
 
     return query_set, atributos_relevantes
+
+def paginar_resultados(querysets, paginas, limite):
+    from django.core.paginator import Paginator
+    from django.db.models import QuerySet
+    resultados = {}
+
+    for clave, datos in querysets.items():
+        # Las listas (resultados de cálculos) ya vienen ordenadas
+        if isinstance(datos, QuerySet):
+            datos = datos.order_by("pk")
+
+        paginador = Paginator(datos, limite)
+        # get_page tolera valores inválidos o fuera de rango (devuelve la 1ª / última página)
+        pagina_actual = paginador.get_page(paginas.get(clave, 1))
+
+        resultados[clave] = {
+            "datos": list(pagina_actual.object_list),
+            "paginacion": {
+                "pagina": pagina_actual.number,
+                "limite": limite,
+                "total": paginador.count,
+                "total_paginas": paginador.num_pages,
+                "tiene_anterior": pagina_actual.has_previous(),
+                "tiene_siguiente": pagina_actual.has_next(),
+            },
+        }
+
+    return resultados
