@@ -1,7 +1,8 @@
 """Related fields exposed by model lists and their filtering API."""
 
 from django.core.exceptions import FieldDoesNotExist
-from django.db.models import Case, CharField, F, Value, When
+from django.db import models
+from django.db.models import Case, CharField, F, Q, Value, When
 
 
 def tiene_provincia_identificador(modelo):
@@ -43,3 +44,12 @@ def campos_filtro_listado(modelo, columnas=(), *, seleccionados=True):
             orden.remove("provincia")
         orden.insert(orden.index("identificador") + 1, "provincia")
     return {nombre: campos[nombre] for nombre in orden if nombre in campos}
+
+def valor_para_calculo(queryset, atributo):
+    from .functions import get_valor_default
+
+    campo = queryset.query.resolve_ref(atributo).output_field
+    presente = Q(**{f"{atributo}__isnull": False})
+    if isinstance(campo, (models.BooleanField, models.DateField)):
+        return presente
+    return presente & ~Q(**{atributo: get_valor_default(type(campo))})

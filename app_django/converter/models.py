@@ -5,11 +5,19 @@ from .functions import get_valor_default
 from functools import partial
 
 class Log(models.Model):
+    class Meta:
+        verbose_name = "registro de actividad"
+        verbose_name_plural = "registros de actividad"
+
     fecha = models.DateTimeField(auto_now_add = True)
     tipo = models.CharField(max_length=255)
     mensaje = models.TextField()
 
 class WatchFolder(models.Model):
+    class Meta:
+        verbose_name = "carpeta vigilada"
+        verbose_name_plural = "carpetas vigiladas"
+
     ruta = models.CharField(max_length = 255, verbose_name= "Ruta")
     nombre = models.CharField(max_length = 255, verbose_name= "Nombre watch folder")
 
@@ -41,27 +49,47 @@ class Provincias(models.TextChoices):
     ZONAS_NO_DELIMITADAS = '90', 'ZONAS NO DELIMITADAS'
 
 class Estrato(models.Model):
+    class Meta:
+        verbose_name = "estrato"
+        verbose_name_plural = "estratos"
+
     codigo = models.CharField(max_length=2)
     descripcion = models.CharField(max_length=255, blank = True)
 
 class Segmento(models.Model):
+    class Meta:
+        verbose_name = "segmento"
+        verbose_name_plural = "segmentos"
+
     codigo = models.CharField(max_length = 5)
     estrato = models.ForeignKey(Estrato, on_delete = models.DO_NOTHING)
 
 ### Municipio
 class Canton(models.Model):
+    class Meta:
+        verbose_name = "cantón"
+        verbose_name_plural = "cantones"
+
     codigo = models.CharField(max_length = 2)
     provincia = models.CharField(max_length= 2,choices = Provincias.choices)
     nombre = models.CharField(max_length = 50, default = '-')
 
 ### Barrio/Distrito/Pedanía
 class Parroquia(models.Model):
+    class Meta:
+        verbose_name = "parroquia"
+        verbose_name_plural = "parroquias"
+
     codigo = models.CharField(max_length = 2)
     canton = models.ForeignKey(Canton, on_delete = models.DO_NOTHING)
     nombre = models.CharField(max_length = 100, default = '-')
     # tipo URBANA | RURAL
 
 class Identificador(models.Model):
+    class Meta:
+        verbose_name = "identificador"
+        verbose_name_plural = "identificadores"
+
     codigo = models.CharField(max_length = 17, unique = True, primary_key = True)
     provincia = models.CharField(max_length = 2, choices = Provincias.choices)
     canton = models.ForeignKey(Canton, on_delete = models.DO_NOTHING)
@@ -71,6 +99,10 @@ class Identificador(models.Model):
     n_cuestionario = models.CharField(max_length=4)
 
 class Diccionarios(models.Model):
+    class Meta:
+        verbose_name = "diccionario"
+        verbose_name_plural = "diccionarios"
+
     modelo = models.CharField(
         max_length=100,
         unique=True
@@ -82,6 +114,10 @@ class Diccionarios(models.Model):
         return self.modelo
 
 class ArbolDisperso(models.Model):
+    class Meta:
+        verbose_name = "árbol disperso"
+        verbose_name_plural = "árboles dispersos"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
 
@@ -123,6 +159,10 @@ class ArbolDisperso(models.Model):
         return config.campos
 
 class AveCampo(models.Model):
+    class Meta:
+        verbose_name = "ave de campo"
+        verbose_name_plural = "aves de campo"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     
@@ -195,6 +235,10 @@ class AveCampo(models.Model):
         return config.campos
 
 class AvePlantel(models.Model):
+    class Meta:
+        verbose_name = "ave de plantel"
+        verbose_name_plural = "aves de plantel"
+
     # Posición 1: Identificador
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
@@ -227,7 +271,7 @@ class AvePlantel(models.Model):
     total_anual_codornices = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Posición 25: Vendió o consumió aves
-    vendio_o_consumio_aves = models.BooleanField(verbose_name='Vendió y/o consumió aves de planteles', default=partial(get_valor_default, campo=models.BooleanField))
+    vendio_o_consumio_aves = models.BooleanField(verbose_name='Vendió y/o consumió aves de planteles', null=True, blank=True)
 
     # Posiciones 26-31: Autoconsumo declarado
     autoconsumo_gallinas_ponedoras = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -254,7 +298,7 @@ class AvePlantel(models.Model):
     ventas_pie_codornices = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Posiciones 44-49: Producción de huevos
-    hubo_produccion_huevos_aves = models.BooleanField(verbose_name='Hubo producción, autoconsumo, ventas y otros destinos de huevos', default=partial(get_valor_default, campo=models.BooleanField))
+    hubo_produccion_huevos_aves = models.BooleanField(verbose_name='Hubo producción, autoconsumo, ventas y otros destinos de huevos', null=True, blank=True)
     produccion_huevos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     autoconsumo_huevos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     ventas_huevos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -262,14 +306,14 @@ class AvePlantel(models.Model):
     meses_recoge_huevos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Posiciones 50-54: Producción de huevos de codorniz
-    hubo_produccion_huevos_codorniz = models.BooleanField(verbose_name='Hubo producción, autoconsumo, ventas y otros destinos de huevos de codorniz', default=partial(get_valor_default, campo=models.BooleanField))
+    hubo_produccion_huevos_codorniz = models.BooleanField(verbose_name='Hubo producción, autoconsumo, ventas y otros destinos de huevos de codorniz', null=True, blank=True)
     produccion_huevos_codorniz = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     autoconsumo_huevos_codorniz = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     ventas_huevos_codorniz = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     otros_destinos_huevos_codorniz = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Posiciones 55-56: Vacunación y enfermedades
-    aplico_vacunacion = models.BooleanField(verbose_name='Vacunación', default=partial(get_valor_default, campo=models.BooleanField))
+    aplico_vacunacion = models.BooleanField(verbose_name='Vacunación', null=True, blank=True)
     principal_enfermedad = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Posiciones 57-60: Región
@@ -324,13 +368,17 @@ class AvePlantel(models.Model):
         return config.campos
 
 class CaracteristicaGeneral(models.Model):
+    class Meta:
+        verbose_name = "característica general"
+        verbose_name_plural = "características generales"
+
     # Variables Identificadoras
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
 
     # Características del Productor / UPA (Rango 1 a 2 convertido a Boolean)
-    vive_en_el_predio_la_persona_productora = models.BooleanField(verbose_name='Vive en el predio la persona productora', default=partial(get_valor_default, campo=models.BooleanField))
-    terrenos_dentro_del_segmento = models.BooleanField(verbose_name='Terrenos dentro del segmento', default=partial(get_valor_default, campo=models.BooleanField))
+    vive_en_el_predio_la_persona_productora = models.BooleanField(verbose_name='Vive en el predio la persona productora', null=True, blank=True)
+    terrenos_dentro_del_segmento = models.BooleanField(verbose_name='Terrenos dentro del segmento', null=True, blank=True)
     
     # Distancia
     distancia_de_la_upa_a_la_vivienda = models.FloatField(verbose_name='Distancia de la UPA a la vivienda', default=partial(get_valor_default, campo=models.FloatField))
@@ -346,10 +394,10 @@ class CaracteristicaGeneral(models.Model):
     instruccion_formal_agrupada = models.CharField(max_length=255, verbose_name='Instrucción formal (agrupada)', default=partial(get_valor_default, campo=models.CharField))
 
     # Servicios y Equipamiento (Rango 1 a 2 convertido a Boolean)
-    seguro_social_campesino = models.BooleanField(verbose_name='Seguro social campesino', default=partial(get_valor_default, campo=models.BooleanField))
-    dispone_de_computador = models.BooleanField(verbose_name='Dispone de computador', default=partial(get_valor_default, campo=models.BooleanField))
-    dispone_de_telefono_inteligente = models.BooleanField(verbose_name='Dispone de telefono inteligente', default=partial(get_valor_default, campo=models.BooleanField))
-    dispone_de_internet = models.BooleanField(verbose_name='Dispone de internet', default=partial(get_valor_default, campo=models.BooleanField))
+    seguro_social_campesino = models.BooleanField(verbose_name='Seguro social campesino', null=True, blank=True)
+    dispone_de_computador = models.BooleanField(verbose_name='Dispone de computador', null=True, blank=True)
+    dispone_de_telefono_inteligente = models.BooleanField(verbose_name='Dispone de telefono inteligente', null=True, blank=True)
+    dispone_de_internet = models.BooleanField(verbose_name='Dispone de internet', null=True, blank=True)
 
     # Datos de Superficie
     superficie_total = models.FloatField(verbose_name='Superficie total', default=partial(get_valor_default, campo=models.FloatField))
@@ -358,7 +406,7 @@ class CaracteristicaGeneral(models.Model):
 
     # Clasificaciones Generales
     rango_de_tamano_de_upa = models.CharField(max_length=255, verbose_name='Rango de Tamaño de UPA', default=partial(get_valor_default, campo=models.CharField))
-    definicion_de_productor = models.BooleanField(verbose_name='Definición de productor', default=partial(get_valor_default, campo=models.BooleanField))
+    definicion_de_productor = models.BooleanField(verbose_name='Definición de productor', null=True, blank=True)
 
     #atributos nuevos
     #2021
@@ -381,6 +429,10 @@ class CaracteristicaGeneral(models.Model):
         return config.campos
 
 class CultivoPermanente(models.Model):
+    class Meta:
+        verbose_name = "cultivo permanente"
+        verbose_name_plural = "cultivos permanentes"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     
@@ -418,7 +470,7 @@ class CultivoPermanente(models.Model):
     estado_primario_de_la_venta = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     venta_mercado_nacional = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     venta_mercado_internacional = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
-    venta_destino_centro_de_acopio = models.BooleanField(verbose_name='Venta destino centro de acopio', default=partial(get_valor_default, campo=models.BooleanField))
+    venta_destino_centro_de_acopio = models.BooleanField(verbose_name='Venta destino centro de acopio', null=True, blank=True)
 
     # Destino de la Producción
     autoconsumo = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -429,9 +481,9 @@ class CultivoPermanente(models.Model):
     otro_destino = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     # Riego y Drenaje
-    sistema_de_drenaje = models.BooleanField(verbose_name='Sistema de drenaje', default=partial(get_valor_default, campo=models.BooleanField))
+    sistema_de_drenaje = models.BooleanField(verbose_name='Sistema de drenaje', null=True, blank=True)
     porcentaje_que_cubre_el_sistema_de_drenaje = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
-    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', null=True, blank=True)
     superficie_regada_hectareas = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     riego_surcos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     riego_aspersion = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -441,10 +493,10 @@ class CultivoPermanente(models.Model):
     riego_otro = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Uso de Fertilizantes
-    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', null=True, blank=True)
     
     # Orgánicos
-    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes organicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes organicos', null=True, blank=True)
     cantidad_de_fertilizante_organico_estiercoles = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_estiercoles = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     cantidad_de_fertilizante_organico_fermentados = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -453,7 +505,7 @@ class CultivoPermanente(models.Model):
     unidad_de_medida_liquidos = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     
     # Químicos
-    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes quimicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes quimicos', null=True, blank=True)
     cantidad_de_fertilizante_quimicos_npk = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_quimicos_npk = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     cantidad_de_fertilizante_quimicos_nitrogenado = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -464,13 +516,13 @@ class CultivoPermanente(models.Model):
     unidas_de_medida_quimicos_potasico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Uso de Plaguicidas
-    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', default=partial(get_valor_default, campo=models.BooleanField))
-    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas organicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', null=True, blank=True)
+    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas organicos', null=True, blank=True)
     cantidad_de_plaguicida_organico = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidas_de_medida_plaguicida_organico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     
     # Plaguicidas Químicos
-    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas quimicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas quimicos', null=True, blank=True)
     cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_quimicos_herbicida = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     color_de_la_etiqueta_herbicida = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
@@ -540,15 +592,15 @@ class CultivoPermanente(models.Model):
 
     # 2017-2018: labores realizadas sobre el cultivo.
     # Los CSV utilizan los códigos 1 y 2, por lo que se conservan como enteros.
-    control_de_maleza = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    poda = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    polinizacion = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    proteccion_del_fruto = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    control_de_maleza = models.BooleanField(null=True, blank=True)
+    poda = models.BooleanField(null=True, blank=True)
+    polinizacion = models.BooleanField(null=True, blank=True)
+    proteccion_del_fruto = models.BooleanField(null=True, blank=True)
 
     # 2018-2021: protección o asistencia agrícola.
     # Los CSV utilizan los códigos 1 y 2.
-    seguro_agricola = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    kit_agricola_mag = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    seguro_agricola = models.BooleanField(null=True, blank=True)
+    kit_agricola_mag = models.BooleanField(null=True, blank=True)
 
     # 2019: valor asociado al seguro agrícola.
     valor_del_seguro_agricola = models.DecimalField(max_digits=12, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
@@ -603,6 +655,10 @@ class CultivoPermanente(models.Model):
         return config.campos
 
 class CultivoTransitorio(models.Model):
+    class Meta:
+        verbose_name = "cultivo transitorio"
+        verbose_name_plural = "cultivos transitorios"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
 
@@ -618,7 +674,7 @@ class CultivoTransitorio(models.Model):
 
     orden_de_asociamiento = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
-    preparacion_de_suelo = models.BooleanField(verbose_name='Preparación de suelo', default=partial(get_valor_default, campo=models.BooleanField))
+    preparacion_de_suelo = models.BooleanField(verbose_name='Preparación de suelo', null=True, blank=True)
 
     semillas_de_mas_uso_campo = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
@@ -660,7 +716,7 @@ class CultivoTransitorio(models.Model):
 
     venta_mercado_internacional = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
-    venta_destino_centro_de_acopio = models.BooleanField(verbose_name='Venta destinada a un centro de acopio', default=partial(get_valor_default, campo=models.BooleanField))
+    venta_destino_centro_de_acopio = models.BooleanField(verbose_name='Venta destinada a un centro de acopio', null=True, blank=True)
 
     # Otros destinos de la producción
     autoconsumo = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -676,13 +732,13 @@ class CultivoTransitorio(models.Model):
     otro_destino = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     # Riego, drenaje y preparación del suelo
-    sistema_de_drenaje = models.BooleanField(verbose_name='Sistema de drenaje', default=partial(get_valor_default, campo=models.BooleanField))
+    sistema_de_drenaje = models.BooleanField(verbose_name='Sistema de drenaje', null=True, blank=True)
 
     porcentaje_que_cubre_el_sistema_de_drenaje = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     preparacion_del_suelo_utilizada = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
-    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', null=True, blank=True)
 
     superficie_regada_hectareas = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -699,9 +755,9 @@ class CultivoTransitorio(models.Model):
     riego_otro = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Fertilizantes
-    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', null=True, blank=True)
 
-    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes orgánicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes orgánicos', null=True, blank=True)
 
     # Fertilizantes orgánicos
     cantidad_de_fertilizante_organico_estiercoles = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -717,7 +773,7 @@ class CultivoTransitorio(models.Model):
     unidad_de_medida_liquidos = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Fertilizantes químicos
-    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes químicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes químicos', null=True, blank=True)
 
     cantidad_de_fertilizante_quimicos_npk = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -736,16 +792,16 @@ class CultivoTransitorio(models.Model):
     unidad_de_medida_quimicos_potasico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Plaguicidas
-    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', null=True, blank=True)
 
-    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas orgánicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas orgánicos', null=True, blank=True)
 
     cantidad_de_plaguicida_organico = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     unidad_de_medida_plaguicida_organico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Plaguicidas químicos
-    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas químicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas químicos', null=True, blank=True)
 
     cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -777,7 +833,7 @@ class CultivoTransitorio(models.Model):
     trabajadores_familiares = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Intención de siembra
-    piensa_sembrar_el_proximo_cuatrimestre = models.BooleanField(verbose_name='Piensa sembrar el próximo cuatrimestre', default=partial(get_valor_default, campo=models.BooleanField))
+    piensa_sembrar_el_proximo_cuatrimestre = models.BooleanField(verbose_name='Piensa sembrar el próximo cuatrimestre', null=True, blank=True)
 
     superficie_intencion_siembra = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -785,7 +841,7 @@ class CultivoTransitorio(models.Model):
 
     mes_intencion_siembra = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
-    condicion_cultivo_interna = models.BooleanField(verbose_name='Condición de cultivo interna', default=partial(get_valor_default, campo=models.BooleanField))
+    condicion_cultivo_interna = models.BooleanField(verbose_name='Condición de cultivo interna', null=True, blank=True)
 
     cultivo_intencion_siembra_1 = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
@@ -869,17 +925,17 @@ class CultivoTransitorio(models.Model):
     superficie_regada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     factor_de_conversion_fresco = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     factor_de_conversion_seco = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    deshierbe = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    aporque = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    tutoreo = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    deshierbe = models.BooleanField(null=True, blank=True)
+    aporque = models.BooleanField(null=True, blank=True)
+    tutoreo = models.BooleanField(null=True, blank=True)
     nueva_clave_de_cultivo = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     porcentaje_semilla_anterior = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     cantidad_comprada_de_semilla = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_semilla_comprada = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     coste_por_unidad_de_semilla = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     precio_promedio_unidad = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    seguro_agricola = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    kit_agricola_mag = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    seguro_agricola = models.BooleanField(null=True, blank=True)
+    kit_agricola_mag = models.BooleanField(null=True, blank=True)
     destino_despues_cosecha = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     observaciones_preparacion_suelo = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     tipo_de_abono_organico_solido = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -890,7 +946,7 @@ class CultivoTransitorio(models.Model):
     tipo_de_abono_quimico_potasico = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     trabajadores_contratados_hombres = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     trabajadores_contratados_mujeres = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
-    uso_de_riego_declarado = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego_declarado = models.BooleanField(null=True, blank=True)
     ventas_toneladas_metricas_cultivo = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_perdida_cultivo = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     razon_de_perdida_de_superficie_recodificada = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -904,6 +960,10 @@ class CultivoTransitorio(models.Model):
         return config.campos
 
 class Empleo(models.Model):
+    class Meta:
+        verbose_name = "empleo"
+        verbose_name_plural = "empleos"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Superficie
@@ -951,6 +1011,10 @@ class Empleo(models.Model):
         return config.campos
 
 class FlorPermanente(models.Model):
+    class Meta:
+        verbose_name = "flor permanente"
+        verbose_name_plural = "flores permanentes"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Información Básica de la Flor / Cultivo
@@ -976,13 +1040,13 @@ class FlorPermanente(models.Model):
     ventas_mercado_internacional = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Prácticas Culturales (Booleanos convertidos del rango 1-2)
-    preparacion_suelo = models.BooleanField(verbose_name='Preparación suelo ', default=partial(get_valor_default, campo=models.BooleanField))
-    poda = models.BooleanField(verbose_name='Poda', default=partial(get_valor_default, campo=models.BooleanField))
-    tutoreo = models.BooleanField(verbose_name='Tutoreo', default=partial(get_valor_default, campo=models.BooleanField))
-    despunte = models.BooleanField(verbose_name='Despunte', default=partial(get_valor_default, campo=models.BooleanField))
+    preparacion_suelo = models.BooleanField(verbose_name='Preparación suelo ', null=True, blank=True)
+    poda = models.BooleanField(verbose_name='Poda', null=True, blank=True)
+    tutoreo = models.BooleanField(verbose_name='Tutoreo', null=True, blank=True)
+    despunte = models.BooleanField(verbose_name='Despunte', null=True, blank=True)
     
     # Riego
-    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego = models.BooleanField(verbose_name='Uso de riego', null=True, blank=True)
     superficie_regada_hectareas = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     riego_surcos = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     riego_aspersion = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -993,8 +1057,8 @@ class FlorPermanente(models.Model):
     observaciones_metodo_riego = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Fertilizantes
-    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', default=partial(get_valor_default, campo=models.BooleanField))
-    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes orgánicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes = models.BooleanField(verbose_name='Uso de fertilizantes', null=True, blank=True)
+    uso_de_fertilizantes_organicos = models.BooleanField(verbose_name='Uso de fertilizantes orgánicos', null=True, blank=True)
     
     cantidad_de_fertilizante_organico_estiercoles = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_estiercoles = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
@@ -1003,7 +1067,7 @@ class FlorPermanente(models.Model):
     cantidad_de_fertilizante_organico_liquidos = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_liquidos = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     
-    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes químicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_quimicos = models.BooleanField(verbose_name='Uso de fertilizantes químicos', null=True, blank=True)
     
     cantidad_de_fertilizante_quimicos_npk = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_quimicos_npk = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
@@ -1015,13 +1079,13 @@ class FlorPermanente(models.Model):
     unidas_de_medida_quimicos_potasico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Plaguicidas
-    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', default=partial(get_valor_default, campo=models.BooleanField))
-    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas orgánicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas = models.BooleanField(verbose_name='Uso de plaguicidas', null=True, blank=True)
+    uso_de_plaguicidas_organicos = models.BooleanField(verbose_name='Uso de plaguicidas orgánicos', null=True, blank=True)
     
     cantidad_de_plaguicida_organico = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidas_de_medida_plaguicida_organico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     
-    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas químicos', default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_quimicos = models.BooleanField(verbose_name='Uso de plaguicidas químicos', null=True, blank=True)
     
     cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_quimicos_herbicida = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
@@ -1083,9 +1147,9 @@ class FlorPermanente(models.Model):
     superficie_sembrada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_cosechada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_regada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    control_de_maleza = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    control_de_maleza = models.BooleanField(null=True, blank=True)
     precio_compra_fertilizante_quimico = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    uso_de_riego_declarado = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego_declarado = models.BooleanField(null=True, blank=True)
 
     def get_atributos_incoherentes():
         return ["total_nacional"]
@@ -1094,6 +1158,10 @@ class FlorPermanente(models.Model):
         return config.campos
 
 class FlorTransitoria(models.Model):
+    class Meta:
+        verbose_name = "flor transitoria"
+        verbose_name_plural = "flores transitorias"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Datos generales del cultivo / flor
@@ -1137,13 +1205,13 @@ class FlorTransitoria(models.Model):
     ventas_mercado_internacional = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Prácticas culturales
-    preparacion_del_suelo = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    poda = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    tutoreo = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    despunte = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    preparacion_del_suelo = models.BooleanField(null=True, blank=True)
+    poda = models.BooleanField(null=True, blank=True)
+    tutoreo = models.BooleanField(null=True, blank=True)
+    despunte = models.BooleanField(null=True, blank=True)
 
     # Riego
-    uso_de_riego = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego = models.BooleanField(null=True, blank=True)
 
     superficie_regada_hectareas = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -1160,9 +1228,9 @@ class FlorTransitoria(models.Model):
     riego_otro = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
 
     # Fertilizantes
-    uso_de_fertilizantes = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes = models.BooleanField(null=True, blank=True)
 
-    uso_de_fertilizantes_organicos = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_organicos = models.BooleanField(null=True, blank=True)
 
     cantidad_de_fertilizante_organico_estiercoles = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -1176,7 +1244,7 @@ class FlorTransitoria(models.Model):
 
     unidad_de_medida_liquidos = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
-    uso_de_fertilizantes_quimicos = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_fertilizantes_quimicos = models.BooleanField(null=True, blank=True)
 
     cantidad_de_fertilizante_quimicos_npk = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -1195,15 +1263,15 @@ class FlorTransitoria(models.Model):
     unidad_de_medida_quimicos_potasico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
     # Plaguicidas
-    uso_de_plaguicidas = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas = models.BooleanField(null=True, blank=True)
 
-    uso_de_plaguicidas_organicos = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_organicos = models.BooleanField(null=True, blank=True)
 
     cantidad_de_plaguicida_organico = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     unidad_de_medida_plaguicida_organico = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
 
-    uso_de_plaguicidas_quimicos = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_plaguicidas_quimicos = models.BooleanField(null=True, blank=True)
 
     cantidad_de_plaguicida_quimicos_herbicida = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
@@ -1275,7 +1343,7 @@ class FlorTransitoria(models.Model):
     superficie_sembrada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_cosechada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_regada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    uso_de_riego_declarado = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego_declarado = models.BooleanField(null=True, blank=True)
 
     def get_atributos_incoherentes():
         return ["total_nacional"]
@@ -1285,6 +1353,10 @@ class FlorTransitoria(models.Model):
         return config.campos
 
 class GanadoOvino(models.Model):
+    class Meta:
+        verbose_name = "ganado ovino"
+        verbose_name_plural = "ganado ovino"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     superficie_hectareas = models.FloatField(verbose_name='Superficie en hectáreas', default=partial(get_valor_default, campo=models.FloatField))
@@ -1307,7 +1379,7 @@ class GanadoOvino(models.Model):
     superficie_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_cuestionario = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     numero_cabezas_k1004 = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
-    vendio_ganado = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    vendio_ganado = models.BooleanField(null=True, blank=True)
     total_ganado_vendido = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     ganado_vendido_menor_6_meses = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     ganado_vendido_mayor_6_meses = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -1322,6 +1394,10 @@ class GanadoOvino(models.Model):
         return config.campos
 
 class GanadoPorcino(models.Model):
+    class Meta:
+        verbose_name = "ganado porcino"
+        verbose_name_plural = "ganado porcino"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Superficie
@@ -1391,6 +1467,10 @@ class GanadoPorcino(models.Model):
         return ["total_nacional"]
     
 class GanadoVacuno(models.Model):
+    class Meta:
+        verbose_name = "ganado vacuno"
+        verbose_name_plural = "ganado vacuno"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Superficie
@@ -1521,6 +1601,10 @@ class GanadoVacuno(models.Model):
         return ["total_nacional"]
 
 class MovimientoGanado(models.Model):
+    class Meta:
+        verbose_name = "movimiento de ganado"
+        verbose_name_plural = "movimientos de ganado"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Movimiento por Tipo (Inventario/Altas/Bajas dependiendo del tipo de movimiento que defina la línea)
@@ -1562,6 +1646,10 @@ class MovimientoGanado(models.Model):
         return ["total_nacional"]
 
 class OtraEspecie(models.Model):
+    class Meta:
+        verbose_name = "otra especie"
+        verbose_name_plural = "otras especies"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Superficie
@@ -1594,6 +1682,10 @@ class OtraEspecie(models.Model):
         return ["total_nacional"]
     
 class PastoCultivado(models.Model):
+    class Meta:
+        verbose_name = "pasto cultivado"
+        verbose_name_plural = "pastos cultivados"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Detalles del Terreno y Cultivo
@@ -1767,12 +1859,12 @@ class PastoCultivado(models.Model):
     nueva_clave_de_cultivo = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     factor_de_conversion_fresco = models.DecimalField(max_digits=4, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
     factor_de_conversion_seco = models.DecimalField(max_digits=4, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
-    control_de_maleza = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    poda = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    polinizacion = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    proteccion_del_fruto = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    seguro_agricola = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
-    kit_agricola_mag = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    control_de_maleza = models.BooleanField(null=True, blank=True)
+    poda = models.BooleanField(null=True, blank=True)
+    polinizacion = models.BooleanField(null=True, blank=True)
+    proteccion_del_fruto = models.BooleanField(null=True, blank=True)
+    seguro_agricola = models.BooleanField(null=True, blank=True)
+    kit_agricola_mag = models.BooleanField(null=True, blank=True)
     cantidad_comprada_de_semilla = models.DecimalField(max_digits=12, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
     unidad_de_medida_semilla_comprada = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     superficie_plantada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
@@ -1783,7 +1875,7 @@ class PastoCultivado(models.Model):
     codigo_pasto_raygrass = models.CharField(max_length=255, default=partial(get_valor_default, campo=models.CharField))
     precio_compra_fertilizante_quimico_npk = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     precio_compra_fertilizante_quimico_fosfatado = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
-    uso_de_riego_declarado = models.BooleanField(default=partial(get_valor_default, campo=models.BooleanField))
+    uso_de_riego_declarado = models.BooleanField(null=True, blank=True)
     superficie_regada_declarada = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     def get_lista_alias():
@@ -1794,6 +1886,10 @@ class PastoCultivado(models.Model):
         return ["total_nacional_cadena"]
 
 class UsoSuelo(models.Model):
+    class Meta:
+        verbose_name = "uso del suelo"
+        verbose_name_plural = "usos del suelo"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Detalle de Terreno y Cultivo
@@ -1868,6 +1964,10 @@ class UsoSuelo(models.Model):
         return ["total_nacional_cadena"]
 
 class VentaGanadoOvino(models.Model):
+    class Meta:
+        verbose_name = "venta de ganado ovino"
+        verbose_name_plural = "ventas de ganado ovino"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Ventas Detalladas
@@ -1922,6 +2022,10 @@ class VentaGanadoOvino(models.Model):
         return ["total_nacional"]
     
 class VentaGanadoPorcino(models.Model):
+    class Meta:
+        verbose_name = "venta de ganado porcino"
+        verbose_name_plural = "ventas de ganado porcino"
+
     identificador = models.ForeignKey(Identificador, null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))
     # Ventas Detalladas
@@ -1979,6 +2083,10 @@ class VentaGanadoPorcino(models.Model):
         return ["total_nacional"]
 
 class VentaGanadoVacuno(models.Model):
+    class Meta:
+        verbose_name = "venta de ganado vacuno"
+        verbose_name_plural = "ventas de ganado vacuno"
+
     # Identificadores y Temporalidad
     identificador = models.ForeignKey('Identificador', null=False, on_delete=models.DO_NOTHING, default=partial(get_valor_default, campo=models.ForeignKey))
     anyo = models.IntegerField(verbose_name='Año', default=partial(get_valor_default, campo=models.IntegerField))

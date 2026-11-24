@@ -5,6 +5,8 @@ from django.http import JsonResponse
 import pandas as pd
 import csv
 import re
+from decimal import Decimal, ROUND_HALF_UP
+from itertools import batched
 from tempfile import SpooledTemporaryFile
 
 COMPONENTES_IDENTIFICADOR = (
@@ -1814,8 +1816,6 @@ def parsear_csv(file_csv):
         except UnicodeDecodeError:
             if encoding == "latin1":
                 raise
-    # Codes must retain their original digits and missing components must stay missing.
-    data_frame = data_frame.fillna({col: 0 for col in data_frame.columns if col not in columnas_codigo})
     if reparaciones:
         lineas = ", ".join(str(numero) for numero in list(reparaciones)[:20])
         loggear("INFO", f"{file_csv.stem} - Reparadas {len(reparaciones)} filas: separador entre Identificador y ual_prov (líneas {lineas}). Original sin modificar.")
@@ -1887,7 +1887,7 @@ def obtener_campos_importables(modelo):
 
 def convertir_booleano_encuesta(valor):
     if pd.isna(valor) or (isinstance(valor, str) and not valor.strip()):
-        return False
+        return None
 
     if isinstance(valor, bool):
         return valor
@@ -1906,8 +1906,7 @@ def convertir_booleano_encuesta(valor):
     if valor in {"NO","no","No"}:
         return False
 
-    # Por ejemplo, los valores vacíos convertidos previamente a 0
-    if valor in {"", "0", "0.0"}:
+    if valor in {"0", "0.0"}:
         return False
 
     raise ValueError(
@@ -2042,48 +2041,83 @@ def get_valor_default(campo):
         return False
     return -1
 
+def insertar_filas_nuevas(modelo, filas, year):
+    campos = [campo for campo in modelo._meta.concrete_fields if not campo.primary_key]
+    nombres = [campo.attname for campo in campos]
+    escalas = {
+        campo.attname: Decimal(1).scaleb(-campo.decimal_places)
+        for campo in campos if isinstance(campo, models.DecimalField)
+    }
+    for lote in batched(filas, 500):
+        nuevas = {}
+        for fila in lote:
+            valores = []
+            for campo in campos:
+                valor = campo.get_prep_value(getattr(fila, campo.attname))
+                if campo.attname in escalas and valor is not None:
+                    valor = valor.quantize(escalas[campo.attname], rounding=ROUND_HALF_UP)
+                    setattr(fila, campo.attname, valor)
+                valores.append(valor)
+            nuevas.setdefault(tuple(valores), fila)
+
+        codigos = {fila.identificador_id for fila in lote}
+        existentes = modelo.objects.filter(anyo=year, identificador_id__in=codigos)
+        for valores in existentes.values_list(*nombres).iterator(chunk_size=500):
+            nuevas.pop(valores, None)
+        modelo.objects.bulk_create(nuevas.values(), batch_size=500)
+
+
 def cargar_csv(file_csv,modelo,year):
+    from .models import Diccionarios
+
     data_frame = parsear_csv(file_csv)
     data_frame = preparar_identificadores(data_frame)
     data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
     campos_modelo = obtener_campos_importables(modelo)
     campos_disponibles = campos_modelo.intersection(data_frame.columns)
 
+    campos_booleanos = {
+        campo.name for campo in modelo._meta.concrete_fields
+        if isinstance(campo, models.BooleanField)
+    }
+    data_frame = data_frame.fillna({campo: 0 for campo in campos_disponibles - campos_booleanos})
     lineas = data_frame.to_dict(orient="records")
-    tamano_bulk = int(max(len(lineas)*0.1,2000))
     codigos = {
         str(linea["Identificador"]).strip()
         for linea in lineas
     }
     with transaction.atomic():
+        # Serializa la comprobación y la inserción entre importaciones del mismo modelo.
+        Diccionarios.objects.select_for_update().only("pk").get(modelo=modelo.__name__)
         identificadores = crear_identificadores_en_lote(codigos)
-        modelos_crear = []
-        campos_booleanos = {
-            campo.name
-            for campo in modelo._meta.concrete_fields
-            if isinstance(campo, models.BooleanField)
-        }
-        for linea in lineas:
-            codigo = str(linea["Identificador"]).strip()
-            datos_modelo = {
-                campo: (
-                    modelo._meta.get_field(campo).get_default()
-                    if campo in modelo.get_atributos_incoherentes()
-                    else convertir_booleano_encuesta(linea[campo])
-                    if campo in campos_booleanos
-                    else linea[campo]
-                )
-                for campo in campos_disponibles
-            }
+        incoherentes = set(modelo.get_atributos_incoherentes())
 
-            modelos_crear.append(
-                modelo(
-                    identificador=identificadores[codigo],
-                    anyo = year,
-                    **datos_modelo,
-                )
-            )
-        modelo.objects.bulk_create(modelos_crear, batch_size=tamano_bulk)
+        def filas_importadas():
+            for linea in lineas:
+                codigo = str(linea["Identificador"]).strip()
+                datos_modelo = {
+                    campo: convertir_booleano_encuesta(linea[campo]) if campo in campos_booleanos else linea[campo]
+                    for campo in campos_disponibles - incoherentes
+                }
+                yield modelo(identificador=identificadores[codigo], anyo=year, **datos_modelo)
+
+        insertar_filas_nuevas(modelo, filas_importadas(), year)
+
+# La migración 0054 importa esta función para las opciones de su campo modo.
+def get_all_filtros():
+    from django.db.models import Lookup
+
+    nombres = set()
+    for modelo in apps.get_models():
+        for campo in modelo._meta.get_fields():
+            if not hasattr(campo, "get_lookups"):
+                continue
+
+            for nombre, clase in campo.get_lookups().items():
+                if issubclass(clase, Lookup):
+                    nombres.add(nombre)
+
+    return [(nombre, nombre) for nombre in sorted(nombres)]
 
 def get_all_models():
     from django.apps import apps
@@ -2098,7 +2132,7 @@ def get_atributos(modelo,app_label="converter"):
     except LookupError:
         return "error"
 
-def filtrar_modelo(modelo, filtros):
+def filtrar_modelo(modelo, filtros, *, para_calculo=False):
     from .campos_modelo import incluir_provincia, tiene_provincia_identificador
     operadores = {
         "=": "exact",
@@ -2133,10 +2167,12 @@ def filtrar_modelo(modelo, filtros):
         ### Guardamos todos aquellos atributos que sean pedidos en la request
         atributos_relevantes.append(atributo)
 
-        if tipo in ["IntegerField", "FloatField", "DecimalField", "BigAutoField"]:
-            query_set = query_set.exclude(**{f"{atributo}__in": [-1]})
-        elif tipo not in ["BooleanField"]:
-            query_set = query_set.exclude(**{f"{atributo}__in": ["-1", "-"]})
+        # En los cálculos cada agregado descarta solo los ausentes de su propio campo.
+        if not para_calculo:
+            if tipo in ["IntegerField", "FloatField", "DecimalField", "BigAutoField"]:
+                query_set = query_set.exclude(**{f"{atributo}__in": [-1]})
+            elif tipo not in ["BooleanField"]:
+                query_set = query_set.exclude(**{f"{atributo}__in": ["-1", "-"]})
 
         if modo in ["in", "not in"]:
             from .models import Provincias
