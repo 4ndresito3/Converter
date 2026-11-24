@@ -349,17 +349,21 @@ def filtrar_modelo(modelo, filtros):
     
     return query_set, atributos_relevantes
 
-def paginar_resultados(querysets, pagina, limite):
-    from django.db.models import QuerySet, Paginator
+def paginar_resultados(querysets, paginas, limite):
+    from django.core.paginator import Paginator
+    from django.db.models import QuerySet
     resultados = {}
 
-    for modelo, queryset in querysets.items():
-        if isinstance(queryset, QuerySet):
-            queryset = queryset.order_by("pk")
-        paginador = Paginator(queryset, limite)
-        pagina_actual = paginador.get_page(pagina)
+    for clave, datos in querysets.items():
+        # Las listas (resultados de cálculos) ya vienen ordenadas
+        if isinstance(datos, QuerySet):
+            datos = datos.order_by("pk")
 
-        resultados[modelo] = {
+        paginador = Paginator(datos, limite)
+        # get_page tolera valores inválidos o fuera de rango (devuelve la 1ª / última página)
+        pagina_actual = paginador.get_page(paginas.get(clave, 1))
+
+        resultados[clave] = {
             "datos": list(pagina_actual.object_list),
             "paginacion": {
                 "pagina": pagina_actual.number,
@@ -368,7 +372,7 @@ def paginar_resultados(querysets, pagina, limite):
                 "total_paginas": paginador.num_pages,
                 "tiene_anterior": pagina_actual.has_previous(),
                 "tiene_siguiente": pagina_actual.has_next(),
-            }
+            },
         }
 
     return resultados

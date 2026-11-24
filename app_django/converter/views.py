@@ -21,6 +21,11 @@ from pathlib import Path
 import numpy as np  ## For percentile
 import statistics   ## For mode
 import json
+import re
+
+def modelo_desde_clave(clave):
+    """'ArbolDisperso_2' -> 'ArbolDisperso'. Solo quita un sufijo numérico final."""
+    return re.sub(r"_\d+$", "", clave)
 
 def API_cargar_csv(request):
     files_csv = request.FILES.getlist("file")
@@ -52,6 +57,8 @@ def API_mostrar_formulario(request):
     return render(request, 'converter/pruebas_csv.html', context)
 
 class API_multitablas(View):
+    MAX_INSTANCIAS = 20
+
     operadores = {
         "sumatorio": Sum,
         "media": Avg,
@@ -174,40 +181,47 @@ class API_multitablas(View):
         body_data = json.loads(request.body)
         filtros = body_data["filtrar"]
         calculos = body_data.get("calcular") or {}
-        pagina = int(body_data.get("pagina", 1))
+        # Página por instancia: {"Pedido": 2, "Pedido_2": 1}; las ausentes usan la 1
+        paginas = body_data.get("paginas")
+        if not isinstance(paginas, dict):
+            paginas = {}
         limite = int(body_data.get("limite", 100))
 
+        if sum(1 for d in filtros.values() if d.get("filtrar")) > self.MAX_INSTANCIAS:
+            return JsonResponse({"error": "Demasiadas instancias solicitadas"}, status=400)
+
+        # La clave es la instancia ("ArbolDisperso", "ArbolDisperso_2"...);
+        # el modelo real se obtiene quitando el sufijo numérico.
         filtrados = {}
-        for modelo, datos_modelo in filtros.items():
-            if not datos_modelo.get("filtrar"):
+        for clave, datos_instancia in filtros.items():
+            if not datos_instancia.get("filtrar"):
                 continue
 
-            _, modelo_ref = get_atributos(modelo)
+            campos, modelo_ref = get_atributos(modelo_desde_clave(clave))
             if modelo_ref == "error":
                 continue
-            queryset, atributos_relevantes = filtrar_modelo(modelo_ref, datos_modelo["atributos"])
-            filtrados[modelo] = (queryset, atributos_relevantes)
 
-        # Sin cálculos: tablas filtradas (igual que antes)
+            queryset, atributos_relevantes = filtrar_modelo(modelo_ref, datos_instancia["atributos"])
+            # Guardamos también los campos válidos para validar los cálculos sin repetir la consulta
+            filtrados[clave] = (queryset, atributos_relevantes, {c.name for c in campos})
+
+        # Sin cálculos: tablas filtradas
         if not calculos:
             queryset_completa = {
-                modelo: qs.values(*atributos) if atributos else qs.values()
-                for modelo, (qs, atributos) in filtrados.items()
+                clave: qs.values(*atributos) if atributos else qs.values()
+                for clave, (qs, atributos, _) in filtrados.items()
             }
             return JsonResponse({
-                "resultados": paginar_resultados(queryset_completa, pagina, limite)
+                "resultados": paginar_resultados(queryset_completa, paginas, limite)
             })
 
-        # Con cálculos: se aplican sobre el queryset ya filtrado de cada modelo
+        # Con cálculos: cada instancia usa SU entrada de "calcular" (misma clave)
         resultados_calculo = {}
-        for modelo, (queryset, _) in filtrados.items():
-            datos_calculo = calculos.get(modelo)
+        for clave, (queryset, _, validos) in filtrados.items():
+            datos_calculo = calculos.get(clave)
             if not datos_calculo or not datos_calculo.get("filtrar"):
                 continue
 
-            # Solo atributos que existen en el modelo y con un modo elegido
-            campos, _ = get_atributos(modelo)
-            validos = {campo.name for campo in campos}
             atributos_calculo = {
                 nombre: props
                 for nombre, props in datos_calculo.get("atributos", {}).items()
@@ -221,13 +235,13 @@ class API_multitablas(View):
                     queryset, atributos_calculo, list(atributos_calculo)
                 )
             except (ValueError, TypeError) as e:
-                return JsonResponse({"error": f"{modelo}: {e}"}, status=400)
+                return JsonResponse({"error": f"{clave}: {e}"}, status=400)
 
             if filas:
-                resultados_calculo[modelo] = filas
+                resultados_calculo[clave] = filas
 
         return JsonResponse({
-            "resultados": paginar_resultados(resultados_calculo, pagina, limite)
+            "resultados": paginar_resultados(resultados_calculo, paginas, limite)
         })
 
 def API_auto_parametro_completo(request, app_label, model_name):
