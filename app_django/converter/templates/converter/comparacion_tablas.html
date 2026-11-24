@@ -36,6 +36,9 @@
         }
         function openCalcularMenu(){
             $("#calcularPopupOverlay").removeClass("hidden").css("display", "flex");
+            // Rellenamos el popup de calcular
+            const contenedorComparar = $("#calcularCheckboxContainer");
+            incluirModelos(contenedorComparar, "calcular", obtenerCalculoTipo, ocultarCheckboxes = true);
         }
     </script>
 {% endblock %}

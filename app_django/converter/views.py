@@ -173,7 +173,7 @@ class API_multitablas(View):
     def post(self, request, *args, **kwargs):
         body_data = json.loads(request.body)
         filtros = body_data["filtrar"]
-        calculos = body_data.get("calcular", "")
+        calculos = body_data.get("calcular") or {}
         pagina = int(body_data.get("pagina", 1))
         limite = int(body_data.get("limite", 100))
 
@@ -183,9 +183,12 @@ class API_multitablas(View):
                 continue
 
             _, modelo_ref = get_atributos(modelo)
+            if modelo_ref == "error":
+                continue
             queryset, atributos_relevantes = filtrar_modelo(modelo_ref, datos_modelo["atributos"])
             filtrados[modelo] = (queryset, atributos_relevantes)
 
+        # Sin cálculos: tablas filtradas (igual que antes)
         if not calculos:
             queryset_completa = {
                 modelo: qs.values(*atributos) if atributos else qs.values()
@@ -195,20 +198,36 @@ class API_multitablas(View):
                 "resultados": paginar_resultados(queryset_completa, pagina, limite)
             })
 
-        resultados_calculados = {}
-        for modelo, (qs, atributos_filtrados) in filtrados.items():
+        # Con cálculos: se aplican sobre el queryset ya filtrado de cada modelo
+        resultados_calculo = {}
+        for modelo, (queryset, _) in filtrados.items():
             datos_calculo = calculos.get(modelo)
-            if not datos_calculo:
+            if not datos_calculo or not datos_calculo.get("filtrar"):
                 continue
 
-            atributos_calculo = datos_calculo.get("atributos", datos_calculo)
-            datos_brutos = self._procesar_calculos_modelo(qs, atributos_calculo, atributos_filtrados)
+            # Solo atributos que existen en el modelo y con un modo elegido
+            campos, _ = get_atributos(modelo)
+            validos = {campo.name for campo in campos}
+            atributos_calculo = {
+                nombre: props
+                for nombre, props in datos_calculo.get("atributos", {}).items()
+                if nombre in validos and props.get("filtrar") and props.get("modo")
+            }
+            if not atributos_calculo:
+                continue
 
-            if datos_brutos is not None:
-                resultados_calculados[modelo] = datos_brutos
+            try:
+                filas = self._procesar_calculos_modelo(
+                    queryset, atributos_calculo, list(atributos_calculo)
+                )
+            except (ValueError, TypeError) as e:
+                return JsonResponse({"error": f"{modelo}: {e}"}, status=400)
+
+            if filas:
+                resultados_calculo[modelo] = filas
 
         return JsonResponse({
-            "resultados": paginar_resultados(resultados_calculados, pagina, limite)
+            "resultados": paginar_resultados(resultados_calculo, pagina, limite)
         })
 
 def API_auto_parametro_completo(request, app_label, model_name):
