@@ -4,10 +4,10 @@ from django.conf import settings
 from django.http import HttpResponse
 from .tasks import *
 
-from django.db.models import Count
 from django.shortcuts import render
 
 from .models import *
+from .functions import paginar_resultados
 from collections import defaultdict
 
 from django.db.models import Avg, Sum, Max, Min
@@ -210,27 +210,6 @@ class API_multitablas(View):
         return JsonResponse({
             "resultados": paginar_resultados(resultados_calculados, pagina, limite)
         })
-
-def paginar_resultados(querysets, pagina, limite):
-    resultados = {}
-
-    for modelo, queryset in querysets.items():
-        paginador = Paginator(queryset.order_by("pk"), limite)
-        pagina_actual = paginador.get_page(pagina)
-
-        resultados[modelo] = {
-            "datos": list(pagina_actual.object_list),
-            "paginacion": {
-                "pagina": pagina_actual.number,
-                "limite": limite,
-                "total": paginador.count,
-                "total_paginas": paginador.num_pages,
-                "tiene_anterior": pagina_actual.has_previous(),
-                "tiene_siguiente": pagina_actual.has_next(),
-            }
-        }
-
-    return resultados
 
 def API_auto_parametro_completo(request, app_label, model_name):
     try:
