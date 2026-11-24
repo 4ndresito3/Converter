@@ -86,7 +86,7 @@
     outline-offset: 2px;
 }
 
-#checkboxContainer .selector-provincias {
+#filtrarCheckboxContainer .selector-provincias {
     flex: 0 1 260px;
     min-width: 150px;
     border: 1px solid #b8c2cc;
@@ -96,25 +96,25 @@
     font-size: 14px;
 }
 
-#checkboxContainer .selector-provincias summary {
+#filtrarCheckboxContainer .selector-provincias summary {
     padding: 8px 12px;
     cursor: pointer;
     overflow-wrap: anywhere;
 }
 
-#checkboxContainer .selector-provincias summary:focus-visible {
+#filtrarCheckboxContainer .selector-provincias summary:focus-visible {
     outline: 2px solid #417690;
     outline-offset: 2px;
 }
 
-#checkboxContainer .opciones-provincias {
+#filtrarCheckboxContainer .opciones-provincias {
     max-height: 230px;
     overflow-y: auto;
     border-top: 1px solid #edf0f3;
     padding: 4px 8px;
 }
 
-#checkboxContainer .opciones-provincias label {
+#filtrarCheckboxContainer .opciones-provincias label {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -122,7 +122,7 @@
     cursor: pointer;
 }
 
-#checkboxContainer .opciones-provincias input {
+#filtrarCheckboxContainer .opciones-provincias input {
     flex-shrink: 0;
 }
 
@@ -192,13 +192,6 @@
 }
 
 #popUpSearch #pageButton {
-    padding: 0;
-    margin: 0;
-    min-height: 0;
-    border: none;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    line-height: inherit;
-    cursor: pointer;
+    background-color: #276334;
+    color: #fff;
 }

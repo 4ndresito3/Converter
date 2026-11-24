@@ -22,7 +22,7 @@ import numpy as np  ## For percentile
 import statistics   ## For mode
 import json
 import re
-from .campos_modelo import tiene_provincia_identificador
+from .campos_modelo import campos_filtro_listado, tiene_provincia_identificador
 
 def modelo_desde_clave(clave):
     """'ArbolDisperso_2' -> 'ArbolDisperso'. Solo quita un sufijo numérico final."""
@@ -75,15 +75,7 @@ class API_multitablas(View):
             'title': 'Comparar tablas',
             'modelos': {
                 modelo.__name__: {
-                    "atributos": {
-                        field.name: {
-                            "filtrar": False,
-                            "modo": "",
-                            "tipo": field.__class__.__name__,
-                            "valor": "",
-                        }
-                        for field in get_atributos(modelo.__name__)[0]
-                    },
+                    "atributos": campos_filtro_listado(modelo, seleccionados=False),
                     "filtrar": False,
                 }
                 for modelo in get_all_models()
@@ -204,7 +196,10 @@ class API_multitablas(View):
 
             queryset, atributos_relevantes = filtrar_modelo(modelo_ref, datos_instancia["atributos"])
             # Guardamos también los campos válidos para validar los cálculos sin repetir la consulta
-            filtrados[clave] = (queryset, atributos_relevantes, {c.name for c in campos})
+            validos = {c.name for c in campos}
+            if tiene_provincia_identificador(modelo_ref):
+                validos.add("provincia")
+            filtrados[clave] = (queryset, atributos_relevantes, validos)
 
         # Sin cálculos: tablas filtradas
         if not calculos:
@@ -249,31 +244,10 @@ def API_auto_parametro_completo(request, app_label, model_name):
     try:
         ModeloRef = apps.get_model(app_label, model_name)
         
-        display_data = {field.name: True for field in ModeloRef._meta.get_fields()}
-        filtros_data = {
-            field.name: {"filtrar": True, "modo": "", "tipo": field.__class__.__name__, "valor": ""} 
-            for field in ModeloRef._meta.get_fields()
-        }
-        if tiene_provincia_identificador(ModeloRef):
-            from .models import Provincias
-            display_data["provincia"] = True
-            filtros_data["provincia"] = {
-                "filtrar": True, "modo": "Todo", "tipo": "CharField", "valor": [],
-                "opciones": [nombre for _, nombre in Provincias.choices],
-            }
-            # Keep filters and generated tables in the admin's column order.
-            modelo_admin = site._registry.get(ModeloRef)
-            if modelo_admin is not None:
-                columnas = modelo_admin.get_list_display(request)
-                orden = [campo for campo in columnas if campo in filtros_data]
-                orden.extend(campo for campo in filtros_data if campo not in orden)
-                display_data = {campo: display_data[campo] for campo in orden}
-                filtros_data = {campo: filtros_data[campo] for campo in orden}
-        
-        return JsonResponse({
-            "display": display_data,
-            "filtros": filtros_data
-        })
+        modelo_admin = site._registry.get(ModeloRef)
+        columnas = modelo_admin.get_list_display(request) if modelo_admin else ()
+        filtros = campos_filtro_listado(ModeloRef, columnas)
+        return JsonResponse({"display": dict.fromkeys(filtros, True), "filtros": filtros})
     except LookupError:
         return JsonResponse({"error": "Modelo no encontrado"}, status=404)
 

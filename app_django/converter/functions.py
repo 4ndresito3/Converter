@@ -2088,7 +2088,7 @@ def cargar_csv(file_csv,modelo,year):
 def get_all_models():
     from django.apps import apps
     modelos = list(apps.get_app_config('converter').get_models())
-    modelos_a_excluir = ['Parametro', 'WatchFolder', 'Log', 'Estrato', 'Segmento', 'Canton', 'Parroquia', 'Identificador']
+    modelos_a_excluir = ['Diccionarios', 'WatchFolder', 'Log', 'Estrato', 'Segmento', 'Canton', 'Parroquia', 'Identificador']
     return [m for m in modelos if m.__name__ not in modelos_a_excluir]
 
 def get_atributos(modelo,app_label="converter"):
@@ -2149,13 +2149,11 @@ def filtrar_modelo(modelo, filtros):
             condicion = {"provincia__in": valor}
             query_set = query_set.exclude(**condicion) if modo == "not in" else query_set.filter(**condicion)
             continue
+        if valor in [None, ""] or modo == "Todo":
+            continue
         if atributo not in campos or modo not in operadores:
             raise ValueError(f"Atributo '{atributo}' u operador '{modo}' no válido")
 
-        if valor in [None, ""] or modo == "Todo":
-            continue
-        if modo not in operadores:
-            raise ValueError("Operador no válido")
         condicion = {
             f"{atributo}__{operadores[modo]}": (valor if operadores[modo] != "range" else [item.strip() for item in str(valor).split(",")])
         }

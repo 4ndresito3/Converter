@@ -10,9 +10,7 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-    <script src="{% static 'js/api_requests.js' %}"></script>
-    <script src="{% static 'js/comparacion.js' %}"></script>
+    <script src="{% static 'js/comparacion.js' %}" defer></script>
     
     <!-- Variables inyectadas desde el views -->
     {{ modelos|json_script:"modelos" }}
@@ -23,24 +21,13 @@
     <div class="flex items-center ml-auto">
         <ul class="object-tools flex items-center gap-2">
             <li>
-                <a id="buttonModelos" href="#" onclick="openModelmenu(); return false;" class="addlink px-4 py-2 text-sm font-medium text-white rounded-md cursor-pointer transition-colors" style="background-color: #81f600;">Elegir Modelos</a>
+                <a id="buttonModelos" href="#filtrarPopupOverlay" class="addlink px-4 py-2 text-sm font-medium text-white rounded-md cursor-pointer transition-colors" style="background-color: #81f600;">Elegir Modelos</a>
             </li>
             <li id="liButtonComparar" class="hidden">
-                <a id="buttonComparar" href="#" onclick="openCalcularMenu(); return false;" class="addlink px-4 py-2 text-sm font-medium text-white rounded-md cursor-pointer transition-colors bg-primary-600">Comparar</a>
+                <a id="buttonComparar" href="#calcularPopupOverlay" class="addlink px-4 py-2 text-sm font-medium text-white rounded-md cursor-pointer transition-colors bg-primary-600">Comparar</a>
             </li>
         </ul>
     </div>
-    <script>
-        function openModelmenu(){
-            $("#filtrarPopupOverlay").removeClass("hidden").css("display", "flex");
-        }
-        function openCalcularMenu(){
-            $("#calcularPopupOverlay").removeClass("hidden").css("display", "flex");
-            // Rellenamos el popup de calcular
-            const contenedorComparar = $("#calcularCheckboxContainer");
-            incluirModelos(contenedorComparar, "calcular", obtenerCalculoTipo, ocultarCheckboxes = true);
-        }
-    </script>
 {% endblock %}
 
 
@@ -55,6 +42,4 @@
 
     {% include "components/popup.html" with titulo="Selección de Modelos" funcion="calcular"  url=url_multitablas %}
 
-    <div id="data-extraction-div" data-url="{{ url_multitablas }}" >
-    </div>
 {% endblock %}

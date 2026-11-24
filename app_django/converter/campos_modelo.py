@@ -24,3 +24,22 @@ def incluir_provincia(queryset):
         default=F("identificador__provincia"),
         output_field=CharField(),
     ))
+
+
+def campos_filtro_listado(modelo, columnas=(), *, seleccionados=True):
+    campos = {
+        campo.name: {"filtrar": seleccionados, "modo": "", "tipo": campo.get_internal_type(), "valor": ""}
+        for campo in modelo._meta.concrete_fields
+    }
+    orden = list(dict.fromkeys([*columnas, *campos]))
+    if tiene_provincia_identificador(modelo):
+        from .models import Provincias
+
+        campos["provincia"] = {
+            "filtrar": seleccionados, "modo": "Todo", "tipo": "CharField", "valor": [],
+            "opciones": list(Provincias.labels),
+        }
+        if "provincia" in orden:
+            orden.remove("provincia")
+        orden.insert(orden.index("identificador") + 1, "provincia")
+    return {nombre: campos[nombre] for nombre in orden if nombre in campos}

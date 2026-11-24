@@ -13,13 +13,13 @@
             <hr style="margin: 10px 0;"/>
             {% if mostrar_global_select %}
             <div>
-                <input id="{{ funcion }}SeleccionarCheckbox" type="checkbox" value="Deseleccionar todo" style="margin: 0 0 10px 0;"> <label for="seleccionarCheckbox"> Seleccionar todo </label>
+                <input id="{{ funcion }}SeleccionarCheckbox" type="checkbox" value="Deseleccionar todo" style="margin: 0 0 10px 0;"> <label for="{{ funcion }}SeleccionarCheckbox"> Seleccionar todo </label>
             </div>
             {% endif %}
             <div style="flex-shrink: 0;"> 
                 <ul class="buttonContainer">
                     {% if not esconder_boton_cerrar %}
-                        <li class="popupButton danger cancelar" onclick="closeMenu(); return false;">Cerrar</li>
+                        <li class="popupButton danger cancelar" data-cerrar-popup>Cerrar</li>
                     {% endif %}
                     <li class="popupButton aceptar"><input type="submit" id="{{ funcion }}Button" value="{{ funcion|title }}" style="cursor: pointer;"/></li>
                 </ul>
@@ -27,16 +27,3 @@
         </form>
     </div>
 </div>
-
-<script>
-    {% if not esconder_boton_cerrar %}
-    $(document).on('mousedown', function(event) {
-        if ($(event.target).is("div[id$='PopupOverlay']")) {
-            closeMenu();
-        }
-    });
-    {% endif %}
-    function closeMenu(){
-        $("div[id$='PopupOverlay']").addClass('hidden').css('display', 'none');
-    }
-</script>
