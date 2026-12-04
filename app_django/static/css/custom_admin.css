@@ -1,3 +1,8 @@
 .section{
     padding-left: 0.1%;
 }
+
+#nav-sidebar-apps a:has(.diccionario-pendiente) {
+    background-color: var(--color-red-700);
+    color: var(--color-base-50);
+}
