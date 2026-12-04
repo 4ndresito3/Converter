@@ -65,7 +65,7 @@ def custom_navigation(request):
                 {
                     "title": (
                         format_html(
-                            '<span style="color: #dc2626;">{}</span>',
+                            '<span class="diccionario-pendiente">{}</span>',
                             _("Diccionarios"),
                         )
                         if hay_claves_faltantes
