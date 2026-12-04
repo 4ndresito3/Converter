@@ -584,7 +584,7 @@ class CultivoPermanente(models.Model):
     factor_de_expansion = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
 
     # 2016-2017: nueva clave técnica asignada al cultivo.
-    nueva_clave_de_cultivo = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
+    nueva_clave_de_cultivo = models.CharField(max_length=255, default="-1")
 
     # 2016-2022: factores utilizados para convertir la producción.
     factor_de_conversion_fresco = models.DecimalField(max_digits=4, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
@@ -928,7 +928,7 @@ class CultivoTransitorio(models.Model):
     deshierbe = models.BooleanField(null=True, blank=True)
     aporque = models.BooleanField(null=True, blank=True)
     tutoreo = models.BooleanField(null=True, blank=True)
-    nueva_clave_de_cultivo = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
+    nueva_clave_de_cultivo = models.CharField(max_length=255, default="-1")
     porcentaje_semilla_anterior = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
     cantidad_comprada_de_semilla = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     unidad_de_medida_semilla_comprada = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
@@ -1856,7 +1856,7 @@ class PastoCultivado(models.Model):
     superficie_con_fertilizantes = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     superficie_con_fitosanitarios = models.FloatField(default=partial(get_valor_default, campo=models.FloatField))
     condicion_de_cultivo_publicacion = models.CharField(max_length=255, verbose_name='Condicion de cultivo (publicacion)', default=partial(get_valor_default, campo=models.CharField))
-    nueva_clave_de_cultivo = models.IntegerField(default=partial(get_valor_default, campo=models.IntegerField))
+    nueva_clave_de_cultivo = models.CharField(max_length=255, default="-1")
     factor_de_conversion_fresco = models.DecimalField(max_digits=4, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
     factor_de_conversion_seco = models.DecimalField(max_digits=4, decimal_places=2, default=partial(get_valor_default, campo=models.DecimalField))
     control_de_maleza = models.BooleanField(null=True, blank=True)

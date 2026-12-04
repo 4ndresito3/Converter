@@ -9,6 +9,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from itertools import batched
 from tempfile import SpooledTemporaryFile
 
+from .claves_cultivo import CAMPOS_CLAVE_CULTIVO, campo_clave_cultivo, convertir_clave_cultivo
+
 COMPONENTES_IDENTIFICADOR = (
     (("ual_prov",), 2),
     (("ual_cant",), 2),
@@ -1692,7 +1694,7 @@ def cargar_diccionarios(apps, schema_editor):
         )
 
 def csv_detection(file_name):
-    ## Sección obtención tipo y año csvs de 2016-2019 (los anteriores a 2016 son .SAV así que no se pueden cargar)
+    ## Sección obtención tipo y año csvs de 2016-2019 
     try:
         normalized_type = file_name.split("nac")
         type_pre_2020 = normalized_type[0].upper()
@@ -1700,7 +1702,6 @@ def csv_detection(file_name):
         return csv_detect_model(type_pre_2020), year_pre_2020
     except ValueError:
         ## Sección obtención tipo y año csvs 2020-present
-        ## falta revisar los archivos que tiene nombres raros con cosas del COVID y eso
         normalized_type = file_name.split("_")
         type = normalized_type[1][:-3].upper()
         year = int(normalized_type[-1].split(".")[0])
@@ -1728,8 +1729,8 @@ def csv_detect_model(type):
             return model
 
 def reparar_fila_csv(fila, cabecera):
-    """Recover only a missing tab between a scientific identifier and province."""
-    if len(fila) != len(cabecera) - 1 or cabecera[:2] != ["Identificador", "ual_prov"]:
+    #Recover only a missing tab between a scientific identifier and province.
+    if len(fila) != len(cabecera) - 1 or cabecera[:2] != ["identificador", "ual_prov"]:
         return None
     coincidencia = re.fullmatch(
         r" *([0-9]+(?:[.,][0-9]+)?[eE][+-]?[0-9]+) +([0-9]{1,2}) *", fila[0]
@@ -1772,7 +1773,9 @@ def validar_formato_csv(file_csv, encoding):
                     continue
                 if columnas is None:
                     columnas = len(fila)
-                    nombres_columnas = fila
+                    nombres_columnas = [nombre.lower() for nombre in fila]
+                    if len(set(nombres_columnas)) != columnas:
+                        raise ValueError("Hay cabeceras CSV repetidas al convertirlas a minúsculas.")
                 elif len(fila) != columnas:
                     reparada = reparar_fila_csv(fila, nombres_columnas) if separador == "\t" else None
                     if reparada is not None:
@@ -1788,17 +1791,18 @@ def validar_formato_csv(file_csv, encoding):
                 f"CSV mal separado: se esperaban {columnas} campos por fila; "
                 + "; ".join(errores) + ". Corrige el archivo antes de importarlo."
             )
-    return separador, reparaciones
+    return separador, nombres_columnas, reparaciones
 
 
 def parsear_csv(file_csv):
-    columnas_codigo = {"Identificador", *CODIGOS_CSV}
+    columnas_codigo = {"identificador", *CODIGOS_CSV}
     for encoding in ("utf-8-sig", "latin1"):
         try:
-            separador, reparaciones = validar_formato_csv(file_csv, encoding)
+            separador, nombres_columnas, reparaciones = validar_formato_csv(file_csv, encoding)
             opciones = {
                 "sep": separador, "decimal": ",", "na_values": [" ", ""],
-                "encoding": encoding, "dtype": {columna: "string" for columna in columnas_codigo},
+                "encoding": encoding, "names": nombres_columnas, "header": 0,
+                "dtype": {columna: "string" for columna in columnas_codigo},
             }
             if reparaciones:
                 # Keep the original untouched; only the parser consumes this corrected copy.
@@ -1823,7 +1827,7 @@ def parsear_csv(file_csv):
     return data_frame
 
 def resolver_identificador(linea):
-    original = linea.get("Identificador")
+    original = linea.get("identificador")
     codigo = "" if pd.isna(original) else str(original).strip()
     if codigo and codigo.isascii() and codigo.isdigit():
         return codigo
@@ -1850,7 +1854,7 @@ def preparar_identificadores(data_frame):
         except ValueError as error:
             raise ValueError(f"Registro CSV {numero - 1}: {error}") from error
     data_frame = data_frame.copy()
-    data_frame["Identificador"] = codigos
+    data_frame["identificador"] = codigos
     return data_frame.drop(columns=CODIGOS_CSV, errors="ignore")
 
 def crear_mapa_alias(modelo):
@@ -1858,6 +1862,7 @@ def crear_mapa_alias(modelo):
 
     for campo_modelo, alias in modelo.get_lista_alias().items():
         for nombre in alias:
+            nombre = nombre.lower()
 
             if nombre in mapa:
                 loggear("ERROR",f"Campo repetido: {nombre} en {str(modelo)}")
@@ -1882,7 +1887,7 @@ def obtener_campos_importables(modelo):
         campo.name
         for campo in modelo._meta.concrete_fields
         if not campo.primary_key
-        and campo.name != "Identificador" and campo.name != "anyo"
+        and campo.name != "identificador" and campo.name != "anyo"
     }
 
 def convertir_booleano_encuesta(valor):
@@ -2048,6 +2053,10 @@ def insertar_filas_nuevas(modelo, filas, year):
         campo.attname: Decimal(1).scaleb(-campo.decimal_places)
         for campo in campos if isinstance(campo, models.DecimalField)
     }
+    claves_cultivo = {
+        indice: campo.name for indice, campo in enumerate(campos)
+        if campo.name in CAMPOS_CLAVE_CULTIVO
+    }
     for lote in batched(filas, 500):
         nuevas = {}
         for fila in lote:
@@ -2062,8 +2071,33 @@ def insertar_filas_nuevas(modelo, filas, year):
 
         codigos = {fila.identificador_id for fila in lote}
         existentes = modelo.objects.filter(anyo=year, identificador_id__in=codigos)
-        for valores in existentes.values_list(*nombres).iterator(chunk_size=500):
-            nuevas.pop(valores, None)
+        if claves_cultivo:
+            coincidencias = set()
+            actualizaciones = []
+            for pk, *valores in existentes.values_list("pk", *nombres).iterator(chunk_size=500):
+                modificada = False
+                for indice in claves_cultivo:
+                    convertido = convertir_clave_cultivo(valores[indice])
+                    if convertido != valores[indice]:
+                        valores[indice] = convertido
+                        modificada = True
+
+                clave = tuple(valores)
+                if clave in nuevas:
+                    coincidencias.add(clave)
+                    if modificada:
+                        # Una recarga sustituye las claves antiguas de las filas que coinciden.
+                        actualizaciones.append(modelo(pk=pk, **{
+                            campo: valores[indice] for indice, campo in claves_cultivo.items()
+                        }))
+
+            if actualizaciones:
+                modelo.objects.bulk_update(actualizaciones, list(claves_cultivo.values()), batch_size=500)
+            for clave in coincidencias:
+                del nuevas[clave]
+        else:
+            for valores in existentes.values_list(*nombres).iterator(chunk_size=500):
+                nuevas.pop(valores, None)
         modelo.objects.bulk_create(nuevas.values(), batch_size=500)
 
 
@@ -2072,33 +2106,48 @@ def cargar_csv(file_csv,modelo,year):
 
     data_frame = parsear_csv(file_csv)
     data_frame = preparar_identificadores(data_frame)
-    data_frame = normalizar_dataframe(data_frame,crear_mapa_alias(modelo))
     campos_modelo = obtener_campos_importables(modelo)
+    mapa_alias = crear_mapa_alias(modelo)
+    for columna in data_frame.columns:
+        if columna not in mapa_alias:
+            campo = campo_clave_cultivo(columna, campos_modelo)
+            if campo is not None:
+                mapa_alias[columna] = campo
+    data_frame = normalizar_dataframe(data_frame, mapa_alias)
     campos_disponibles = campos_modelo.intersection(data_frame.columns)
+    campos_cultivo = CAMPOS_CLAVE_CULTIVO & campos_disponibles
 
     campos_booleanos = {
         campo.name for campo in modelo._meta.concrete_fields
         if isinstance(campo, models.BooleanField)
     }
-    data_frame = data_frame.fillna({campo: 0 for campo in campos_disponibles - campos_booleanos})
+    data_frame = data_frame.fillna({
+        campo: 0 for campo in campos_disponibles - campos_booleanos - campos_cultivo
+    })
     lineas = data_frame.to_dict(orient="records")
     codigos = {
-        str(linea["Identificador"]).strip()
+        str(linea["identificador"]).strip()
         for linea in lineas
     }
     with transaction.atomic():
         # Serializa la comprobación y la inserción entre importaciones del mismo modelo.
         Diccionarios.objects.select_for_update().only("pk").get(modelo=modelo.__name__)
         identificadores = crear_identificadores_en_lote(codigos)
-        incoherentes = set(modelo.get_atributos_incoherentes())
+        campos_importados = campos_disponibles - set(modelo.get_atributos_incoherentes())
+        claves_importadas = campos_importados & campos_cultivo
+        otros_campos = campos_importados - claves_importadas
 
         def filas_importadas():
             for linea in lineas:
-                codigo = str(linea["Identificador"]).strip()
+                codigo = str(linea["identificador"]).strip()
                 datos_modelo = {
                     campo: convertir_booleano_encuesta(linea[campo]) if campo in campos_booleanos else linea[campo]
-                    for campo in campos_disponibles - incoherentes
+                    for campo in otros_campos
                 }
+                datos_modelo.update({
+                    campo: "0" if pd.isna(linea[campo]) else convertir_clave_cultivo(linea[campo])
+                    for campo in claves_importadas
+                })
                 yield modelo(identificador=identificadores[codigo], anyo=year, **datos_modelo)
 
         insertar_filas_nuevas(modelo, filas_importadas(), year)

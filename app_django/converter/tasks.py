@@ -7,6 +7,8 @@ from .models import *
 from django.db import IntegrityError, OperationalError, transaction
 from time import sleep
 
+from .claves_cultivo import campo_clave_cultivo
+
 @shared_task
 def add(x, y):
     return x + y
@@ -22,21 +24,30 @@ def revisar_watchfolder():
                 carga_asincrona.delay(str(archivo))
 
 
-def comprobar_claves(file_csv, diccionario):
+def comprobar_claves(file_csv, diccionario, modelo):
     data_frame = parsear_csv(file_csv)
 
     campos = {
-        alias
+        alias.lower()
         for aliases in diccionario.campos.values()
         for alias in aliases
     }
 
+    campos_modelo = obtener_campos_importables(modelo)
     return [
         col for col in data_frame.columns
-        if col not in campos and col not in {"Identificador", *CODIGOS_CSV}
+        if col not in campos
+        and col not in {"identificador", *CODIGOS_CSV}
+        and campo_clave_cultivo(col, campos_modelo) is None
     ]
 
-@shared_task(bind=True,max_retries=3, autoretry_for = [IntegrityError,OperationalError], default_retry_delay=3)
+@shared_task(
+    bind=True,
+    max_retries=5,
+    autoretry_for=(IntegrityError, OperationalError),
+    retry_backoff=3,
+    retry_jitter=False,
+)
 def carga_asincrona(self,ruta_csv):
     file_csv = Path(ruta_csv)
     carga_completada = False
@@ -47,7 +58,7 @@ def carga_asincrona(self,ruta_csv):
         # each other's pending headers or restore already resolved aliases.
         with transaction.atomic():
             diccionario = Diccionarios.objects.select_for_update().get(modelo=modelo.__name__)
-            claves = comprobar_claves(file_csv, diccionario)
+            claves = comprobar_claves(file_csv, diccionario, modelo)
             if claves:
                 pendientes = diccionario.claves_faltantes or {}
                 if isinstance(pendientes, list):
