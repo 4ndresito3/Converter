@@ -77,7 +77,7 @@ def carga_asincrona(self,ruta_csv):
         raise
     finally:
         if carga_completada:
-            borrar_fichero.apply_async(args=[ruta_csv],countdown=600)
+            borrar_fichero.apply_async(args=[ruta_csv])
 
 @shared_task(queue="cola_borrar")
 def borrar_fichero(ruta_csv):
