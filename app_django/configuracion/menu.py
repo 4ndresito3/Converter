@@ -101,10 +101,11 @@ def custom_navigation(request):
         "separator": True,
         "items": model_items,
     })
-    navigation.append({
-        "title": _("Programación de Intervalo"),
-        "separator": True,
-        "items": celery_beat,
-    })
+    if request.user.is_superuser:
+        navigation.append({
+            "title": _("Programación de Intervalo"),
+            "separator": True,
+            "items": celery_beat,
+        })
 
     return navigation
